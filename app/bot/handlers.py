@@ -9,7 +9,8 @@ from telegram import Update
 from telegram.ext import ContextTypes
 
 from app.bot.keyboards import CB_CANCELAR, CB_CONFIRMAR, CB_EDITAR, teclado_confirmacao
-from app.db.repo import desfazer_ultimo, salvar_lancamento
+from app.core.parser import parse_mensagem
+from app.db.repo import desfazer_ultimo, editar_ultimo, salvar_lancamento
 from app.reports.resumo import resumo_por_categoria
 
 
@@ -39,6 +40,35 @@ async def cmd_desfazer(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         await update.message.reply_text("Nada para desfazer.")
     else:
         await update.message.reply_text("Último lançamento desfeito.")
+
+
+async def cmd_editar(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """/editar <texto> — reinterpreta <texto> e substitui o último lançamento não deletado."""
+    session = context.bot_data.get("session")
+    aliases = context.bot_data.get("aliases", {})
+    usuario_id = context.bot_data.get("usuario_id")
+
+    texto = " ".join(context.args) if context.args else ""
+    if not texto.strip():
+        await update.message.reply_text(
+            "Use: /editar <novo lançamento>, ex.: /editar 45 de uber"
+        )
+        return
+
+    novo_lancamento = parse_mensagem(texto, aliases)
+    if novo_lancamento is None:
+        await update.message.reply_text(
+            "Não entendi o novo lançamento. Tente reformular."
+        )
+        return
+
+    editado = await editar_ultimo(session, usuario_id, novo_lancamento)
+    if editado is None:
+        await update.message.reply_text("Nada para editar.")
+    else:
+        await update.message.reply_text(
+            f"Atualizado: R$ {novo_lancamento.valor:.2f} · {novo_lancamento.categoria}"
+        )
 
 
 async def cmd_categorias(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -74,6 +104,7 @@ async def on_callback_confirmacao(update: Update, context: ContextTypes.DEFAULT_
 __all__ = [
     "cmd_resumo",
     "cmd_desfazer",
+    "cmd_editar",
     "cmd_categorias",
     "on_callback_confirmacao",
     "teclado_confirmacao",

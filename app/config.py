@@ -29,6 +29,8 @@ class Settings(BaseSettings):
     JOB_TOKEN: str = ""
     TZ: str = "America/Sao_Paulo"
 
+    STT_BACKEND: str = "groq"
+
     @property
     def allowed_chat_ids(self) -> list[int]:
         return _parse_chat_ids(self.TELEGRAM_ALLOWED_CHAT_IDS)

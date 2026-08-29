@@ -8,8 +8,17 @@ from telegram import Bot, Update
 from app.bot.guards import deve_processar
 from app.bot.keyboards import teclado_confirmacao
 from app.config import settings
+from app.core.llm import parse_com_llm
 from app.core.parser import parse_mensagem
 from app.db.repo import marcar_processado
+
+if settings.SENTRY_DSN:
+    try:
+        import sentry_sdk
+
+        sentry_sdk.init(dsn=settings.SENTRY_DSN, traces_sample_rate=1.0)
+    except ImportError:
+        pass
 
 app = FastAPI(title="Finance App Bot")
 
@@ -18,6 +27,16 @@ app = FastAPI(title="Finance App Bot")
 _session = None
 _aliases: dict[str, str] = {}
 _bot: Bot | None = None
+_llm_client = None  # client Anthropic injetado em produção (nunca instanciado aqui)
+
+
+def _categorias_reais() -> list[str]:
+    """Lista de categorias reais para restringir o enum do fallback LLM.
+
+    Em produção viria do banco (categorias cadastradas); por enquanto deriva
+    dos aliases configurados, já que não há banco real conectado neste módulo.
+    """
+    return sorted(set(_aliases.values()))
 
 
 @app.get("/health")
@@ -48,10 +67,15 @@ async def webhook(request: Request, x_telegram_bot_api_secret_token: str | None 
         return {"ok": True}
 
     lancamento = parse_mensagem(texto, _aliases)
+    if lancamento is None and _llm_client is not None:
+        try:
+            lancamento = await parse_com_llm(texto, _categorias_reais(), _llm_client)
+        except Exception:
+            lancamento = None
+
     if lancamento is None:
-        # v1 não tem fallback LLM — isso é escopo do Agente v2.
         await update.effective_message.reply_text(
-            "Não entendi. Tente algo como: 'gastei 50 no mercado'."
+            "Não entendi. Tente reformular, ex.: 'gastei 50 no mercado'."
         )
         return {"ok": True}
 

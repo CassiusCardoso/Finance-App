@@ -54,3 +54,23 @@ async def desfazer_ultimo(session: Any, usuario_id: Any) -> Any:
     ultimo = max(candidatos, key=lambda lanc: lanc["data"])
     ultimo["deletado_em"] = datetime.now(timezone.utc)
     return ultimo
+
+
+async def editar_ultimo(session: Any, usuario_id: Any, lancamento: Lancamento) -> Any:
+    """Edita o último lançamento não deletado do usuário com os dados de `lancamento`."""
+    candidatos = [
+        lanc
+        for lanc in session.lancamentos
+        if lanc.get("usuario_id") == usuario_id and lanc.get("deletado_em") is None
+    ]
+    if not candidatos:
+        return None
+
+    ultimo = max(candidatos, key=lambda lanc: lanc["data"])
+    ultimo["valor"] = lancamento.valor
+    ultimo["categoria"] = lancamento.categoria
+    ultimo["tipo"] = lancamento.tipo
+    ultimo["data"] = lancamento.data
+    ultimo["descricao"] = lancamento.descricao
+    ultimo["confianca"] = lancamento.confianca
+    return ultimo
