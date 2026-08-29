@@ -23,10 +23,12 @@ from app.bot.handlers import (
     cmd_exportar,
     cmd_orcamento,
     cmd_resumo,
+    on_audio,
     on_callback_confirmacao,
     on_texto,
 )
 from app.config import settings
+from app.core.stt import get_stt_backend
 from app.db.repo import carregar_aliases, get_or_create_usuario
 from app.db.session import nova_sessao
 from app.reports.resumo_semanal import resumo_semanal
@@ -54,6 +56,25 @@ def _build_llm_client():
         return None
 
 
+def _build_stt_client():
+    """Cliente de transcrição de áudio conforme Settings.STT_BACKEND."""
+    if settings.STT_BACKEND == "groq" and settings.GROQ_API_KEY:
+        try:
+            from groq import Groq
+
+            return Groq(api_key=settings.GROQ_API_KEY)
+        except ImportError:
+            return None
+    if settings.STT_BACKEND == "local":
+        try:
+            from faster_whisper import WhisperModel
+
+            return WhisperModel("small", device="cpu", compute_type="int8")
+        except ImportError:
+            return None
+    return None
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global _ptb_app, _usuario_id
@@ -68,6 +89,7 @@ async def lifespan(app: FastAPI):
         ptb_app.add_handler(CommandHandler("exportar", cmd_exportar))
         ptb_app.add_handler(CallbackQueryHandler(on_callback_confirmacao))
         ptb_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_texto))
+        ptb_app.add_handler(MessageHandler(filters.VOICE | filters.AUDIO, on_audio))
 
         await ptb_app.initialize()
 
@@ -84,6 +106,8 @@ async def lifespan(app: FastAPI):
             ptb_app.bot_data["usuario_id"] = _usuario_id
 
         ptb_app.bot_data["llm_client"] = _build_llm_client()
+        ptb_app.bot_data["stt_backend"] = get_stt_backend(settings.STT_BACKEND)
+        ptb_app.bot_data["stt_client"] = _build_stt_client()
         _ptb_app = ptb_app
 
     yield
@@ -145,11 +169,6 @@ async def job_resumo_semanal(x_job_token: str | None = Header(default=None)) -> 
     }
 
 
-import logging
-
-_log = logging.getLogger("webhook_debug")
-
-
 @app.post("/webhook")
 async def webhook(request: Request, x_telegram_bot_api_secret_token: str | None = Header(default=None)):
     if settings.TELEGRAM_WEBHOOK_SECRET and (
@@ -157,32 +176,18 @@ async def webhook(request: Request, x_telegram_bot_api_secret_token: str | None 
     ):
         raise HTTPException(status_code=401, detail="secret inválido")
 
-    payload = await request.json()
-    _log.warning("WEBHOOK payload recebido: %s", payload)
-
     if _ptb_app is None:
-        _log.warning("WEBHOOK: _ptb_app é None, abortando (bot token ausente?)")
         return {"ok": True}
 
+    payload = await request.json()
     update = Update.de_json(payload, _ptb_app.bot)
-    _log.warning(
-        "WEBHOOK: update parseado. update_id=%s chat=%s texto=%r",
-        getattr(update, "update_id", None),
-        getattr(update.effective_chat, "id", None) if update else None,
-        update.effective_message.text if update and update.effective_message else None,
-    )
 
     if update is None or update.effective_chat is None:
-        _log.warning("WEBHOOK: update ou effective_chat é None, abortando")
         return {"ok": True}
 
     sessao = nova_sessao() if settings.DATABASE_URL else None
     try:
-        deve = await deve_processar(update, settings.allowed_chat_ids, sessao)
-        _log.warning(
-            "WEBHOOK: deve_processar=%s whitelist=%s", deve, settings.allowed_chat_ids
-        )
-        if not deve:
+        if not await deve_processar(update, settings.allowed_chat_ids, sessao):
             return {"ok": True}
 
         if sessao is not None:
@@ -191,16 +196,7 @@ async def webhook(request: Request, x_telegram_bot_api_secret_token: str | None 
             await marcar_processado(sessao, update.update_id)
 
         _ptb_app.bot_data["session"] = sessao
-        _log.warning(
-            "WEBHOOK: aliases carregados=%d chaves, llm_client=%s",
-            len(_ptb_app.bot_data.get("aliases", {})),
-            _ptb_app.bot_data.get("llm_client") is not None,
-        )
         await _ptb_app.process_update(update)
-        _log.warning("WEBHOOK: process_update concluído sem exceção")
-    except Exception:
-        _log.exception("WEBHOOK: excecao nao tratada")
-        raise
     finally:
         if sessao is not None:
             await sessao.close()

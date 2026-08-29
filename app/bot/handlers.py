@@ -20,12 +20,11 @@ from app.reports.exportar import gerar_csv
 from app.reports.resumo import resumo_por_categoria
 
 
-async def on_texto(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Mensagem livre (não comando): tenta o parser, cai para o LLM, pede confirmação."""
-    texto = update.message.text if update.message else None
-    if not texto:
-        return
-
+async def _processar_texto_lancamento(
+    update: Update, context: ContextTypes.DEFAULT_TYPE, texto: str
+) -> None:
+    """Núcleo compartilhado por mensagem de texto e áudio transcrito:
+    parser -> fallback LLM -> confirmação com botões."""
     aliases = context.bot_data.get("aliases", {})
     llm_client = context.bot_data.get("llm_client")
     categorias = sorted(set(aliases.values())) if aliases else []
@@ -38,10 +37,65 @@ async def on_texto(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
             lancamento = None
 
     if lancamento is None:
-        await update.message.reply_text(
+        await update.effective_message.reply_text(
             "Não entendi. Tente reformular, ex.: 'gastei 50 no mercado'."
         )
         return
+
+    context.user_data["lancamento_pendente"] = lancamento
+    await update.effective_message.reply_text(
+        f"Confirma? R$ {lancamento.valor:.2f} · {lancamento.categoria} · "
+        f"{lancamento.data.strftime('%d/%m')}",
+        reply_markup=teclado_confirmacao(),
+    )
+
+
+async def on_texto(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Mensagem livre (não comando): tenta o parser, cai para o LLM, pede confirmação."""
+    texto = update.message.text if update.message else None
+    if not texto:
+        return
+    await _processar_texto_lancamento(update, context, texto)
+
+
+async def on_audio(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Mensagem de voz/áudio: baixa o arquivo, transcreve (Groq ou local) e
+    segue o mesmo fluxo de texto (parser -> LLM -> confirmação)."""
+    import tempfile
+    from pathlib import Path
+
+    mensagem = update.message
+    voz = mensagem.voice or mensagem.audio if mensagem else None
+    if voz is None:
+        return
+
+    stt_backend = context.bot_data.get("stt_backend")
+    stt_client = context.bot_data.get("stt_client")
+    if stt_backend is None or stt_client is None:
+        await mensagem.reply_text(
+            "Transcrição de áudio não configurada. Tente mandar por texto."
+        )
+        return
+
+    arquivo = await context.bot.get_file(voz.file_id)
+    with tempfile.TemporaryDirectory() as tmp:
+        caminho = str(Path(tmp) / "audio.ogg")
+        await arquivo.download_to_drive(caminho)
+        try:
+            import asyncio
+
+            texto = await asyncio.to_thread(stt_backend, caminho, stt_client)
+        except Exception:
+            await mensagem.reply_text(
+                "Não consegui transcrever o áudio. Tente de novo ou mande por texto."
+            )
+            return
+
+    if not texto or not texto.strip():
+        await mensagem.reply_text("Não entendi o áudio. Tente de novo ou mande por texto.")
+        return
+
+    await _processar_texto_lancamento(update, context, texto)
 
     context.user_data["lancamento_pendente"] = lancamento
     await update.message.reply_text(
@@ -219,5 +273,6 @@ __all__ = [
     "cmd_exportar",
     "on_callback_confirmacao",
     "on_texto",
+    "on_audio",
     "teclado_confirmacao",
 ]
