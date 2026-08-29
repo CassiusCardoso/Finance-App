@@ -8,6 +8,7 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from telegram import Update
+from telegram.error import BadRequest
 from telegram.ext import ContextTypes
 
 from app.bot.keyboards import CB_CANCELAR, CB_CONFIRMAR, CB_EDITAR, teclado_confirmacao
@@ -175,22 +176,38 @@ async def cmd_exportar(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 
 
 async def on_callback_confirmacao(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """Trata os botões [✅ Confirmar] [✏️ Editar] [❌ Cancelar] do preview."""
+    """Trata os botões [✅ Confirmar] [✏️ Editar] [❌ Cancelar] do preview.
+
+    `lancamento_pendente` é removido (pop) logo de cara para que um segundo
+    clique no mesmo botão (double-tap, ou reenvio do callback pelo Telegram)
+    seja tratado como no-op em vez de tentar salvar/editar de novo.
+    """
     query = update.callback_query
     await query.answer()
 
+    lancamento = context.user_data.pop("lancamento_pendente", None)
+
     if query.data == CB_CONFIRMAR:
-        lancamento = context.user_data.get("lancamento_pendente")
-        session = context.bot_data.get("session")
-        usuario_id = context.bot_data.get("usuario_id")
-        if lancamento is not None and session is not None:
-            await salvar_lancamento(session, usuario_id, lancamento)
-        await query.edit_message_text("Registrado.")
+        if lancamento is not None:
+            session = context.bot_data.get("session")
+            usuario_id = context.bot_data.get("usuario_id")
+            if session is not None:
+                await salvar_lancamento(session, usuario_id, lancamento)
+            texto = "Registrado."
+        else:
+            texto = "Esse lançamento já foi processado."
     elif query.data == CB_EDITAR:
-        await query.edit_message_text("Ok, envie o lançamento corrigido.")
+        texto = "Ok, envie o lançamento corrigido."
     elif query.data == CB_CANCELAR:
-        context.user_data.pop("lancamento_pendente", None)
-        await query.edit_message_text("Cancelado.")
+        texto = "Cancelado."
+    else:
+        return
+
+    try:
+        await query.edit_message_text(texto)
+    except BadRequest as exc:
+        if "Message is not modified" not in str(exc):
+            raise
 
 
 __all__ = [
