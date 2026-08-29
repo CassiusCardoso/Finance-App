@@ -13,7 +13,15 @@ _session_factory: async_sessionmaker[AsyncSession] | None = None
 def get_engine():
     global _engine
     if _engine is None:
-        _engine = create_async_engine(settings.DATABASE_URL, pool_pre_ping=True)
+        _engine = create_async_engine(
+            settings.DATABASE_URL,
+            pool_pre_ping=True,
+            # O Supabase "Transaction pooler" (porta 6543) usa pgbouncer em modo
+            # transaction, que não suporta prepared statements reutilizáveis do
+            # asyncpg — sem isso, chamadas concorrentes derrubam com
+            # "DuplicatePreparedStatementError". Ver aviso oficial do asyncpg/SQLAlchemy.
+            connect_args={"statement_cache_size": 0},
+        )
     return _engine
 
 
