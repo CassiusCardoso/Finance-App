@@ -2,6 +2,8 @@
 """
 from __future__ import annotations
 
+import logging
+import sys
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException, Request
@@ -32,6 +34,13 @@ from app.core.stt import get_stt_backend
 from app.db.repo import carregar_aliases, get_or_create_usuario
 from app.db.session import nova_sessao
 from app.reports.resumo_semanal import resumo_semanal
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    stream=sys.stdout,
+)
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 if settings.SENTRY_DSN:
     try:

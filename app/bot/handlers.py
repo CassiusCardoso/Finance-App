@@ -4,6 +4,7 @@ inline de confirmação — ARQUITETURA.md §7.
 from __future__ import annotations
 
 import io
+import logging
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
@@ -27,6 +28,8 @@ from app.db.repo import (
 from app.reports.charts import gerar_grafico_pizza
 from app.reports.exportar import gerar_csv
 from app.reports.resumo import resumo_por_categoria
+
+logger = logging.getLogger(__name__)
 
 
 def _monta_mensagem_confirmacao(
@@ -73,21 +76,35 @@ async def _processar_texto_lancamento(
     categorias = sorted(set(aliases.values())) if aliases else []
 
     lancamentos = parse_multiplos(texto, aliases)
+    origem_multi = lancamentos is not None
 
     if lancamentos is None:
         lancamento = parse_mensagem(texto, aliases)
         if lancamento is None and llm_client is not None and categorias:
+            logger.info("parser: falhou, tentando fallback LLM | texto=%r", texto)
             try:
                 lancamento = await parse_com_llm(texto, categorias, llm_client)
             except Exception:
+                logger.exception("fallback LLM: falhou")
                 lancamento = None
         lancamentos = [lancamento] if lancamento is not None else []
 
     if not lancamentos:
+        logger.warning("parser: não entendeu a mensagem | texto=%r", texto)
         await update.effective_message.reply_text(
             "Não entendi. Tente reformular, ex.: 'gastei 50 no mercado'."
         )
         return
+
+    logger.info(
+        "parser: reconheceu %d lançamento(s) (multi=%s) | %s",
+        len(lancamentos),
+        origem_multi,
+        [
+            (l.valor, l.categoria, l.tipo.value, l.data.isoformat(), l.descricao)
+            for l in lancamentos
+        ],
+    )
 
     context.user_data["lancamento_pendente"] = lancamentos
     await update.effective_message.reply_text(
@@ -244,7 +261,17 @@ async def cmd_orcamento(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
     hoje = date.today()
     mes_referencia = date(hoje.year, hoje.month, 1)
 
-    await definir_orcamento(session, usuario_id, categoria, valor_limite, mes_referencia)
+    registro = await definir_orcamento(session, usuario_id, categoria, valor_limite, mes_referencia)
+    categoria_id_salva = getattr(registro, "categoria_id", None)
+    logger.info(
+        "/orcamento: categoria=%r valor_limite=%s mes_referencia=%s usuario_id=%s "
+        "categoria_id_salva=%s",
+        categoria,
+        valor_limite,
+        mes_referencia,
+        usuario_id,
+        categoria_id_salva,
+    )
     await update.message.reply_text(
         f"Orçamento definido: {categoria} · R$ {valor_limite:.2f}/mês"
     )
@@ -290,7 +317,14 @@ async def on_callback_confirmacao(update: Update, context: ContextTypes.DEFAULT_
             usuario_id = context.bot_data.get("usuario_id")
             if session is not None:
                 for lancamento in lancamentos:
-                    await salvar_lancamento(session, usuario_id, lancamento)
+                    registro = await salvar_lancamento(session, usuario_id, lancamento)
+                    logger.info(
+                        "salvou lançamento: categoria=%r valor=%s tipo=%s categoria_id=%s",
+                        lancamento.categoria,
+                        lancamento.valor,
+                        lancamento.tipo.value,
+                        getattr(registro, "categoria_id", None),
+                    )
 
             if len(lancamentos) == 1:
                 texto = "Registrado."
@@ -309,6 +343,15 @@ async def on_callback_confirmacao(update: Update, context: ContextTypes.DEFAULT_
                 gastos_por_categoria = resumo_por_categoria(despesas_do_mes, mes_referencia)
                 orcamentos = await listar_orcamentos(session, usuario_id, mes_referencia)
                 alertas = verificar_alertas(gastos_por_categoria, orcamentos)
+                logger.info(
+                    "alerta orcamento: usuario_id=%s mes_referencia=%s "
+                    "gastos_por_categoria=%s orcamentos=%s alertas=%s",
+                    usuario_id,
+                    mes_referencia,
+                    gastos_por_categoria,
+                    orcamentos,
+                    alertas,
+                )
                 for alerta in alertas:
                     emoji = "🚨" if alerta["nivel"] == "estourado" else "⚠️"
                     texto += (

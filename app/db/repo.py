@@ -13,6 +13,7 @@ cada função executa a query correspondente contra o Postgres via SQLAlchemy.
 """
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timezone
 from typing import Any
 
@@ -21,6 +22,8 @@ from sqlalchemy import select
 from app.core.schemas import Lancamento
 from app.db.models import Categoria, CategoriaAlias, Lancamento as LancamentoORM, Orcamento as OrcamentoORM
 from app.db.models import TelegramUpdate, Usuario
+
+logger = logging.getLogger(__name__)
 
 
 def _e_fake(session: Any) -> bool:
@@ -65,6 +68,11 @@ async def _categoria_id(session: Any, usuario_id: Any, nome: str) -> int | None:
     categoria_id = result.scalar_one_or_none()
     if categoria_id is not None:
         return categoria_id
+    logger.warning(
+        "_categoria_id: %r não encontrada para usuario_id=%s — caindo para 'Outros'",
+        nome,
+        usuario_id,
+    )
     result = await session.execute(
         select(Categoria.id).where(Categoria.usuario_id == usuario_id, Categoria.nome == "Outros")
     )
