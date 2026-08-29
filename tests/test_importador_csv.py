@@ -68,7 +68,7 @@ def test_importa_extrato_csv_data_invalida_levanta_erro():
 
 
 def test_importa_extrato_csv_valor_zero_levanta_erro():
-    csv_invalido = "Data,Valor\n10/03/2026,0,00\n"
+    csv_invalido = "Data,Valor\n10/03/2026,0.00\n"
     mapeamento = {"data": "Data", "valor": "Valor"}
 
     with pytest.raises(ImportacaoCsvError):
