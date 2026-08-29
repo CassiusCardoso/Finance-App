@@ -2,6 +2,7 @@
 """
 from __future__ import annotations
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,6 +12,29 @@ def _parse_chat_ids(valor: str) -> list[int]:
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @field_validator(
+        "TELEGRAM_BOT_TOKEN",
+        "TELEGRAM_WEBHOOK_SECRET",
+        "TELEGRAM_ALLOWED_CHAT_IDS",
+        "DATABASE_URL",
+        "ALEMBIC_DATABASE_URL",
+        "SUPABASE_URL",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "GROQ_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "SENTRY_DSN",
+        "JOB_TOKEN",
+        "TZ",
+        "STT_BACKEND",
+        mode="before",
+    )
+    @classmethod
+    def _sem_espacos_nas_pontas(cls, v: str) -> str:
+        """Colar valores em painéis web (Render, etc.) às vezes inclui uma
+        quebra de linha ou espaço extra no final — isso quebra chamadas de
+        API que usam o valor numa URL. Remove espaços/quebras nas pontas."""
+        return v.strip() if isinstance(v, str) else v
 
     TELEGRAM_BOT_TOKEN: str = ""
     TELEGRAM_WEBHOOK_SECRET: str = ""
