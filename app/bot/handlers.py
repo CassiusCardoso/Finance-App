@@ -13,39 +13,85 @@ from telegram.ext import ContextTypes
 
 from app.bot.keyboards import CB_CANCELAR, CB_CONFIRMAR, CB_EDITAR, teclado_confirmacao
 from app.core.llm import parse_com_llm
-from app.core.orcamento import definir_orcamento
+from app.core.multi_parser import parse_multiplos
+from app.core.orcamento import verificar_alertas, definir_orcamento
 from app.core.parser import parse_mensagem
-from app.db.repo import desfazer_ultimo, editar_ultimo, listar_lancamentos, salvar_lancamento
+from app.core.schemas import Lancamento, TipoLancamento
+from app.db.repo import (
+    desfazer_ultimo,
+    editar_ultimo,
+    listar_lancamentos,
+    listar_orcamentos,
+    salvar_lancamento,
+)
+from app.reports.charts import gerar_grafico_pizza
 from app.reports.exportar import gerar_csv
 from app.reports.resumo import resumo_por_categoria
 
 
+def _monta_mensagem_confirmacao(
+    lancamentos: list[Lancamento], texto_transcrito: str | None = None
+) -> str:
+    """Monta o texto de preview antes da confirmação, suportando 1 ou N
+    lançamentos e, quando a origem for áudio, prefixando a transcrição."""
+
+    def _linha(lancamento: Lancamento) -> str:
+        tipo_label = "Despesa" if lancamento.tipo == TipoLancamento.DESPESA else "Receita"
+        linha = (
+            f"R$ {lancamento.valor:.2f} · {lancamento.categoria} · {tipo_label} · "
+            f"{lancamento.data.strftime('%d/%m')}"
+        )
+        if lancamento.descricao:
+            linha += f" · {lancamento.descricao}"
+        return linha
+
+    partes: list[str] = []
+    if texto_transcrito:
+        partes.append(f'🎙️ Transcrição: "{texto_transcrito}"')
+
+    if len(lancamentos) == 1:
+        partes.append(f"Confirma? {_linha(lancamentos[0])}")
+    else:
+        partes.append(f"Confirma {len(lancamentos)} lançamentos?")
+        for lancamento in lancamentos:
+            partes.append(f"• {_linha(lancamento)}")
+
+    return "\n".join(partes)
+
+
 async def _processar_texto_lancamento(
-    update: Update, context: ContextTypes.DEFAULT_TYPE, texto: str
+    update: Update,
+    context: ContextTypes.DEFAULT_TYPE,
+    texto: str,
+    *,
+    texto_transcrito: str | None = None,
 ) -> None:
     """Núcleo compartilhado por mensagem de texto e áudio transcrito:
-    parser -> fallback LLM -> confirmação com botões."""
+    parser multi -> parser único -> fallback LLM -> confirmação com botões."""
     aliases = context.bot_data.get("aliases", {})
     llm_client = context.bot_data.get("llm_client")
     categorias = sorted(set(aliases.values())) if aliases else []
 
-    lancamento = parse_mensagem(texto, aliases)
-    if lancamento is None and llm_client is not None and categorias:
-        try:
-            lancamento = await parse_com_llm(texto, categorias, llm_client)
-        except Exception:
-            lancamento = None
+    lancamentos = parse_multiplos(texto, aliases)
 
-    if lancamento is None:
+    if lancamentos is None:
+        lancamento = parse_mensagem(texto, aliases)
+        if lancamento is None and llm_client is not None and categorias:
+            try:
+                lancamento = await parse_com_llm(texto, categorias, llm_client)
+            except Exception:
+                lancamento = None
+        lancamentos = [lancamento] if lancamento is not None else []
+
+    if not lancamentos:
         await update.effective_message.reply_text(
             "Não entendi. Tente reformular, ex.: 'gastei 50 no mercado'."
         )
         return
 
-    context.user_data["lancamento_pendente"] = lancamento
+    context.user_data["lancamento_pendente"] = lancamentos
     await update.effective_message.reply_text(
-        f"Confirma? R$ {lancamento.valor:.2f} · {lancamento.categoria} · "
-        f"{lancamento.data.strftime('%d/%m')}",
+        _monta_mensagem_confirmacao(lancamentos, texto_transcrito),
         reply_markup=teclado_confirmacao(),
     )
 
@@ -95,14 +141,7 @@ async def on_audio(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         await mensagem.reply_text("Não entendi o áudio. Tente de novo ou mande por texto.")
         return
 
-    await _processar_texto_lancamento(update, context, texto)
-
-    context.user_data["lancamento_pendente"] = lancamento
-    await update.message.reply_text(
-        f"Confirma? R$ {lancamento.valor:.2f} · {lancamento.categoria} · "
-        f"{lancamento.data.strftime('%d/%m')}",
-        reply_markup=teclado_confirmacao(),
-    )
+    await _processar_texto_lancamento(update, context, texto, texto_transcrito=texto)
 
 
 async def cmd_resumo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -120,6 +159,10 @@ async def cmd_resumo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
         texto = "Resumo do mês:\n" + "\n".join(linhas)
 
     await update.message.reply_text(texto)
+
+    grafico = gerar_grafico_pizza(resultado)
+    if grafico is not None:
+        await update.message.reply_photo(photo=io.BytesIO(grafico))
 
 
 async def cmd_desfazer(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -239,15 +282,39 @@ async def on_callback_confirmacao(update: Update, context: ContextTypes.DEFAULT_
     query = update.callback_query
     await query.answer()
 
-    lancamento = context.user_data.pop("lancamento_pendente", None)
+    lancamentos = context.user_data.pop("lancamento_pendente", None)
 
     if query.data == CB_CONFIRMAR:
-        if lancamento is not None:
+        if lancamentos:
             session = context.bot_data.get("session")
             usuario_id = context.bot_data.get("usuario_id")
             if session is not None:
-                await salvar_lancamento(session, usuario_id, lancamento)
-            texto = "Registrado."
+                for lancamento in lancamentos:
+                    await salvar_lancamento(session, usuario_id, lancamento)
+
+            if len(lancamentos) == 1:
+                texto = "Registrado."
+            else:
+                texto = f"Registrado ({len(lancamentos)} lançamentos)."
+
+            if session is not None:
+                hoje = date.today()
+                mes_referencia = date(hoje.year, hoje.month, 1)
+                todos_lancamentos = await listar_lancamentos(session, usuario_id)
+                despesas_do_mes = [
+                    lanc
+                    for lanc in todos_lancamentos
+                    if lanc.get("tipo") in (TipoLancamento.DESPESA, TipoLancamento.DESPESA.value)
+                ]
+                gastos_por_categoria = resumo_por_categoria(despesas_do_mes, mes_referencia)
+                orcamentos = await listar_orcamentos(session, usuario_id, mes_referencia)
+                alertas = verificar_alertas(gastos_por_categoria, orcamentos)
+                for alerta in alertas:
+                    emoji = "🚨" if alerta["nivel"] == "estourado" else "⚠️"
+                    texto += (
+                        f"\n{emoji} {alerta['categoria']}: {alerta['percentual']:.0f}% "
+                        "do orçamento"
+                    )
         else:
             texto = "Esse lançamento já foi processado."
     elif query.data == CB_EDITAR:

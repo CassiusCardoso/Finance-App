@@ -2,7 +2,7 @@
 """
 from __future__ import annotations
 
-from pydantic import field_validator
+from pydantic import PrivateAttr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -55,9 +55,17 @@ class Settings(BaseSettings):
 
     STT_BACKEND: str = "groq"
 
+    _allowed_chat_ids_override: list[int] | None = PrivateAttr(default=None)
+
     @property
     def allowed_chat_ids(self) -> list[int]:
+        if self._allowed_chat_ids_override is not None:
+            return self._allowed_chat_ids_override
         return _parse_chat_ids(self.TELEGRAM_ALLOWED_CHAT_IDS)
+
+    @allowed_chat_ids.setter
+    def allowed_chat_ids(self, valor: list[int] | None) -> None:
+        object.__setattr__(self, "_allowed_chat_ids_override", valor)
 
 
 settings = Settings()

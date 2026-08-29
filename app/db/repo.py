@@ -219,6 +219,26 @@ async def listar_lancamentos(session: Any, usuario_id: Any) -> list[dict]:
     ]
 
 
+async def listar_orcamentos(session: Any, usuario_id: Any, mes_referencia: Any) -> dict[str, Any]:
+    """Lista {categoria: valor_limite} dos orçamentos do usuário no mês de referência."""
+    if _e_fake(session):
+        return {
+            orc["categoria"]: orc["valor_limite"]
+            for orc in session.orcamentos
+            if orc.get("usuario_id") == usuario_id and orc.get("mes_referencia") == mes_referencia
+        }
+
+    result = await session.execute(
+        select(Categoria.nome, OrcamentoORM.valor_limite)
+        .join(Categoria, Categoria.id == OrcamentoORM.categoria_id)
+        .where(
+            OrcamentoORM.usuario_id == usuario_id,
+            OrcamentoORM.mes_referencia == mes_referencia,
+        )
+    )
+    return {nome: valor_limite for nome, valor_limite in result.all()}
+
+
 async def editar_ultimo(session: Any, usuario_id: Any, lancamento: Lancamento) -> Any:
     """Edita o último lançamento não deletado do usuário com os dados de `lancamento`."""
     if _e_fake(session):

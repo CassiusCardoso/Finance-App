@@ -79,3 +79,29 @@ def test_parser_falha_e_forca_fallback_llm(texto, categorias_aliases):
     """Frases ambíguas, sem valor ou com múltiplos gastos devem retornar None (fallback ao LLM)."""
     resultado = parse_mensagem(texto, categorias_aliases)
     assert resultado is None
+
+
+# (texto, fragmentos_esperados_na_descricao)
+CASOS_COM_DESCRICAO = [
+    ("gastei 50 no mercado, foi uma compra pro churrasco", ["compra", "churrasco"]),
+    ("gastei 30 de uber do trabalho pra casa", ["trabalho", "casa"]),
+    ("gastei 40 no ifood, hamburguer pelo aplicativo", ["hamburguer"]),
+]
+
+
+@pytest.mark.parametrize("texto,fragmentos", CASOS_COM_DESCRICAO)
+def test_parser_extrai_descricao_do_texto_residual(texto, fragmentos, categorias_aliases):
+    """Texto que sobra após extrair valor/categoria/data deve virar `descricao`."""
+    resultado = parse_mensagem(texto, categorias_aliases)
+    assert resultado is not None
+    assert resultado.descricao is not None
+    descricao_norm = resultado.descricao.lower()
+    for fragmento in fragmentos:
+        assert fragmento in descricao_norm
+
+
+def test_parser_sem_texto_residual_descricao_e_none(categorias_aliases):
+    """Frase simples, sem sobra de texto além de valor/categoria/data, não deve gerar descrição."""
+    resultado = parse_mensagem("gastei 50 no mercado", categorias_aliases)
+    assert resultado is not None
+    assert resultado.descricao is None

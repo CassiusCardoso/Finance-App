@@ -163,6 +163,32 @@ async def job_resumo_semanal(x_job_token: str | None = Header(default=None)) -> 
         ]
 
     resultado = resumo_semanal(lancamentos_semana_atual, lancamentos_semana_anterior)
+
+    if _ptb_app is not None and settings.allowed_chat_ids:
+        from decimal import Decimal as _Decimal
+
+        from app.reports.charts import gerar_grafico_pizza
+
+        texto_resumo = (
+            "Resumo semanal:\n"
+            f"Total desta semana: R$ {resultado['total_atual']:.2f}\n"
+            f"Total da semana anterior: R$ {resultado['total_anterior']:.2f}"
+        )
+        por_categoria_atual: dict[str, _Decimal] = {}
+        for lanc in lancamentos_semana_atual:
+            if lanc.get("deletado_em") is not None:
+                continue
+            categoria = lanc["categoria"]
+            por_categoria_atual[categoria] = por_categoria_atual.get(
+                categoria, _Decimal("0")
+            ) + lanc["valor"]
+        grafico = gerar_grafico_pizza(por_categoria_atual)
+
+        for chat_id in settings.allowed_chat_ids:
+            await _ptb_app.bot.send_message(chat_id=chat_id, text=texto_resumo)
+            if grafico is not None:
+                await _ptb_app.bot.send_photo(chat_id=chat_id, photo=grafico)
+
     return {
         "ok": True,
         "resumo": {**resultado, "total_atual": str(resultado["total_atual"]), "total_anterior": str(resultado["total_anterior"])},

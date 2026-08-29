@@ -37,3 +37,23 @@ def test_parse_multiplos_retorna_none_se_uma_parte_falhar(categorias_aliases):
 def test_parse_multiplos_retorna_none_para_frase_unica(categorias_aliases):
     resultado = parse_multiplos("gastei 50 no mercado", categorias_aliases)
     assert resultado is None
+
+
+def test_parse_multiplos_cada_parte_carrega_sua_propria_descricao(categorias_aliases):
+    """Cada parte de uma frase com múltiplos gastos deve extrair sua própria
+    descrição residual, sem misturar com a descrição da outra parte."""
+    resultado = parse_multiplos(
+        "50 no mercado pra churrasco e 30 de uber do trabalho pra casa", categorias_aliases
+    )
+
+    assert resultado is not None
+    assert len(resultado) == 2
+
+    primeiro, segundo = resultado
+    assert primeiro.categoria == "Alimentação"
+    assert primeiro.descricao is not None
+    assert "churrasco" in primeiro.descricao.lower()
+
+    assert segundo.categoria == "Transporte"
+    assert segundo.descricao is not None
+    assert "trabalho" in segundo.descricao.lower() or "casa" in segundo.descricao.lower()

@@ -35,7 +35,9 @@ def _normaliza(texto: str) -> str:
     return _sem_acento(texto).lower()
 
 
-def _parse_valor(texto: str, spans_excluidos: list[tuple[int, int]] | None = None) -> Decimal | None:
+def _parse_valor(
+    texto: str, spans_excluidos: list[tuple[int, int]] | None = None
+) -> tuple[Decimal, tuple[int, int]] | None:
     """Extrai um único valor monetário do texto. Retorna None se ambíguo/ausente."""
     # Bloqueia intervalos explícitos ("entre 40 e 50") e "e" ligando dois valores numéricos.
     if re.search(r"\bentre\b.*\d", texto, re.IGNORECASE):
@@ -61,14 +63,14 @@ def _parse_valor(texto: str, spans_excluidos: list[tuple[int, int]] | None = Non
                 return True
         return False
 
-    valores_reais = [(pos, bruto) for pos, end, bruto in candidatos if not excluido(pos, end)]
+    valores_reais = [(pos, end, bruto) for pos, end, bruto in candidatos if not excluido(pos, end)]
 
     if not valores_reais:
         return None
     if len(valores_reais) > 1:
         return None
 
-    bruto = valores_reais[0][1]
+    pos, end, bruto = valores_reais[0]
     normalizado = _normaliza_numero(bruto)
     try:
         valor = Decimal(normalizado)
@@ -76,7 +78,7 @@ def _parse_valor(texto: str, spans_excluidos: list[tuple[int, int]] | None = Non
         return None
     if valor <= 0:
         return None
-    return valor
+    return valor, (pos, end)
 
 
 def _normaliza_numero(bruto: str) -> str:
@@ -89,28 +91,74 @@ def _normaliza_numero(bruto: str) -> str:
     return bruto
 
 
-def _parse_data(texto_norm: str, hoje: date) -> date:
-    if re.search(r"\bontem\b", texto_norm):
-        return hoje - timedelta(days=1)
-    if re.search(r"\bhoje\b", texto_norm):
-        return hoje
+def _parse_data(texto_norm: str, hoje: date) -> tuple[date, tuple[int, int] | None]:
+    m = re.search(r"\bontem\b", texto_norm)
+    if m:
+        return hoje - timedelta(days=1), m.span()
+    m = re.search(r"\bhoje\b", texto_norm)
+    if m:
+        return hoje, m.span()
 
     m = re.search(r"\bdia\s+(\d{1,2})/(\d{1,2})\b", texto_norm)
     if m:
         dia, mes = int(m.group(1)), int(m.group(2))
-        return date(hoje.year, mes, dia)
+        return date(hoje.year, mes, dia), m.span()
 
     m = re.search(r"\b(\d{1,2})/(\d{1,2})\b", texto_norm)
     if m:
         dia, mes = int(m.group(1)), int(m.group(2))
-        return date(hoje.year, mes, dia)
+        return date(hoje.year, mes, dia), m.span()
 
     m = re.search(r"\bdia\s+(\d{1,2})\b", texto_norm)
     if m:
         dia = int(m.group(1))
-        return date(hoje.year, hoje.month, dia)
+        return date(hoje.year, hoje.month, dia), m.span()
 
-    return hoje
+    return hoje, None
+
+
+_FILLER_RE = re.compile(r"\b(?:gastei|paguei|recebi|reais|r\$)\b", re.IGNORECASE)
+_CONECTOR_PALAVRA = r"(?:e|de|do|da|no|na|em|com|por|pelo|pela)"
+_CONECTORES_BORDA_INICIO = re.compile(
+    rf"^(?:\s*[,\-–]\s*|\s*\b{_CONECTOR_PALAVRA}\b\s*)+", re.IGNORECASE
+)
+_CONECTORES_BORDA_FIM = re.compile(
+    rf"(?:\s*[,\-–]\s*|\s*\b{_CONECTOR_PALAVRA}\b\s*)+$", re.IGNORECASE
+)
+
+
+def _extrai_descricao(texto: str, spans_usados: list[tuple[int, int]]) -> str | None:
+    """Devolve o texto residual fora dos spans já reconhecidos como valor,
+    data ou categoria, limpo de conectores soltos nas pontas."""
+    spans = sorted(s for s in spans_usados if s is not None)
+    merged: list[tuple[int, int]] = []
+    for s, e in spans:
+        if merged and s <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], e))
+        else:
+            merged.append((s, e))
+
+    partes = []
+    pos = 0
+    for s, e in merged:
+        partes.append(texto[pos:s])
+        pos = e
+    partes.append(texto[pos:])
+
+    residual = " ".join(p.strip() for p in partes if p.strip())
+    residual = _FILLER_RE.sub(" ", residual)
+    residual = re.sub(r"\s+", " ", residual).strip()
+
+    anterior = None
+    while anterior != residual:
+        anterior = residual
+        residual = _CONECTORES_BORDA_INICIO.sub("", residual)
+        residual = _CONECTORES_BORDA_FIM.sub("", residual)
+        residual = residual.strip(" ,.-")
+
+    if len(residual) < 3:
+        return None
+    return residual
 
 
 def _parse_categoria(texto_norm: str, aliases: dict[str, str]) -> tuple[str | None, list[tuple[int, int]]]:
@@ -162,14 +210,20 @@ def parse_mensagem(texto: str, aliases: dict[str, str] | None = None) -> Lancame
     if categoria is None:
         return None
 
-    valor = _parse_valor(texto_norm, alias_spans)
-    if valor is None:
+    resultado_valor = _parse_valor(texto_norm, alias_spans)
+    if resultado_valor is None:
         return None
+    valor, valor_span = resultado_valor
 
     hoje = date.today()
-    data_lanc = _parse_data(texto_norm, hoje)
+    data_lanc, data_span = _parse_data(texto_norm, hoje)
 
     tipo = TipoLancamento.RECEITA if any(k in texto_norm for k in RECEITA_KEYWORDS) else TipoLancamento.DESPESA
+
+    spans_usados = list(alias_spans) + [valor_span]
+    if data_span is not None:
+        spans_usados.append(data_span)
+    descricao = _extrai_descricao(texto, spans_usados)
 
     return Lancamento(
         valor=valor,
@@ -177,4 +231,5 @@ def parse_mensagem(texto: str, aliases: dict[str, str] | None = None) -> Lancame
         tipo=tipo,
         data=data_lanc,
         texto_bruto=texto,
+        descricao=descricao,
     )
