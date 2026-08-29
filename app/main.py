@@ -145,6 +145,11 @@ async def job_resumo_semanal(x_job_token: str | None = Header(default=None)) -> 
     }
 
 
+import logging
+
+_log = logging.getLogger("webhook_debug")
+
+
 @app.post("/webhook")
 async def webhook(request: Request, x_telegram_bot_api_secret_token: str | None = Header(default=None)):
     if settings.TELEGRAM_WEBHOOK_SECRET and (
@@ -152,18 +157,32 @@ async def webhook(request: Request, x_telegram_bot_api_secret_token: str | None 
     ):
         raise HTTPException(status_code=401, detail="secret inválido")
 
+    payload = await request.json()
+    _log.warning("WEBHOOK payload recebido: %s", payload)
+
     if _ptb_app is None:
+        _log.warning("WEBHOOK: _ptb_app é None, abortando (bot token ausente?)")
         return {"ok": True}
 
-    payload = await request.json()
     update = Update.de_json(payload, _ptb_app.bot)
+    _log.warning(
+        "WEBHOOK: update parseado. update_id=%s chat=%s texto=%r",
+        getattr(update, "update_id", None),
+        getattr(update.effective_chat, "id", None) if update else None,
+        update.effective_message.text if update and update.effective_message else None,
+    )
 
     if update is None or update.effective_chat is None:
+        _log.warning("WEBHOOK: update ou effective_chat é None, abortando")
         return {"ok": True}
 
     sessao = nova_sessao() if settings.DATABASE_URL else None
     try:
-        if not await deve_processar(update, settings.allowed_chat_ids, sessao):
+        deve = await deve_processar(update, settings.allowed_chat_ids, sessao)
+        _log.warning(
+            "WEBHOOK: deve_processar=%s whitelist=%s", deve, settings.allowed_chat_ids
+        )
+        if not deve:
             return {"ok": True}
 
         if sessao is not None:
@@ -172,7 +191,16 @@ async def webhook(request: Request, x_telegram_bot_api_secret_token: str | None 
             await marcar_processado(sessao, update.update_id)
 
         _ptb_app.bot_data["session"] = sessao
+        _log.warning(
+            "WEBHOOK: aliases carregados=%d chaves, llm_client=%s",
+            len(_ptb_app.bot_data.get("aliases", {})),
+            _ptb_app.bot_data.get("llm_client") is not None,
+        )
         await _ptb_app.process_update(update)
+        _log.warning("WEBHOOK: process_update concluído sem exceção")
+    except Exception:
+        _log.exception("WEBHOOK: excecao nao tratada")
+        raise
     finally:
         if sessao is not None:
             await sessao.close()
