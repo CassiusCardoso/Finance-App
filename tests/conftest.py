@@ -72,10 +72,16 @@ class FakeSession:
     def __init__(self) -> None:
         self.updates_processados: set[int] = set()
         self.lancamentos: list[dict] = []
+        self.orcamentos: list[dict] = []
 
     def add_lancamento(self, **kwargs) -> dict:
         registro = {"deletado_em": None, **kwargs}
         self.lancamentos.append(registro)
+        return registro
+
+    def add_orcamento(self, **kwargs) -> dict:
+        registro = dict(kwargs)
+        self.orcamentos.append(registro)
         return registro
 
 

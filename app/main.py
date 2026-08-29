@@ -11,6 +11,7 @@ from app.config import settings
 from app.core.llm import parse_com_llm
 from app.core.parser import parse_mensagem
 from app.db.repo import marcar_processado
+from app.reports.resumo_semanal import resumo_semanal
 
 if settings.SENTRY_DSN:
     try:
@@ -42,6 +43,30 @@ def _categorias_reais() -> list[str]:
 @app.get("/health")
 async def health() -> dict:
     return {"status": "ok"}
+
+
+@app.post("/jobs/resumo-semanal")
+async def job_resumo_semanal(x_job_token: str | None = Header(default=None)) -> dict:
+    """Job disparado por cron (.github/workflows/resumo.yml): gera o resumo
+    semanal automático. Protegido por comparação com Settings.JOB_TOKEN.
+    """
+    if not settings.JOB_TOKEN or x_job_token != settings.JOB_TOKEN:
+        raise HTTPException(status_code=401, detail="token inválido")
+
+    lancamentos_semana_atual = _lancamentos_semana_atual()
+    lancamentos_semana_anterior = _lancamentos_semana_anterior()
+    resultado = resumo_semanal(lancamentos_semana_atual, lancamentos_semana_anterior)
+    return {"ok": True, "resumo": {**resultado, "total_atual": str(resultado["total_atual"]), "total_anterior": str(resultado["total_anterior"])}}
+
+
+def _lancamentos_semana_atual() -> list:
+    """Lançamentos da semana atual; em produção viria do banco real (_session)."""
+    return []
+
+
+def _lancamentos_semana_anterior() -> list:
+    """Lançamentos da semana anterior; em produção viria do banco real (_session)."""
+    return []
 
 
 @app.post("/webhook")

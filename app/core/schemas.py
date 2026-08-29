@@ -22,11 +22,13 @@ class Origem(str, enum.Enum):
     TEXTO = "texto"
     AUDIO = "audio"
     MANUAL = "manual"
+    RECORRENCIA = "recorrencia"
 
 
 class Confianca(str, enum.Enum):
     PARSER = "parser"
     LLM = "llm"
+    MANUAL = "manual"
 
 
 class Lancamento(BaseModel):

@@ -17,6 +17,7 @@ dependencies = [
     "sentry-sdk[fastapi]>=2.0",
     "groq>=0.9",
     "faster-whisper>=1.0",
+    "matplotlib>=3.8",
 ]
 
 [project.optional-dependencies]

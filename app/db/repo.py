@@ -56,6 +56,22 @@ async def desfazer_ultimo(session: Any, usuario_id: Any) -> Any:
     return ultimo
 
 
+async def salvar_orcamento(
+    session: Any,
+    usuario_id: Any,
+    categoria: str,
+    valor_limite: Any,
+    mes_referencia: Any,
+) -> Any:
+    """Persiste um orçamento (categoria/mês) do usuário. Retorna o registro criado."""
+    return session.add_orcamento(
+        usuario_id=usuario_id,
+        categoria=categoria,
+        valor_limite=valor_limite,
+        mes_referencia=mes_referencia,
+    )
+
+
 async def editar_ultimo(session: Any, usuario_id: Any, lancamento: Lancamento) -> Any:
     """Edita o último lançamento não deletado do usuário com os dados de `lancamento`."""
     candidatos = [
