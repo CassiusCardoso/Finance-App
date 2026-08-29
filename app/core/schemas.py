@@ -1,6 +1,8 @@
 """Pydantic schemas — o Lançamento e tipos relacionados.
 
-Stub para TDD (Agente QA). Implementação real fica a cargo dos Agentes 2/3.
+Regras invioláveis (ARQUITETURA.md §5):
+- valor é Decimal, sempre > 0, no máximo 2 casas decimais (NUMERIC(12,2)).
+- Nunca aceitar float livre para dinheiro.
 """
 from __future__ import annotations
 
@@ -8,7 +10,7 @@ import enum
 from datetime import date
 from decimal import Decimal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 
 class TipoLancamento(str, enum.Enum):
@@ -42,5 +44,19 @@ class Lancamento(BaseModel):
     texto_bruto: str | None = None
     confianca: Confianca = Confianca.PARSER
 
-    def __init__(self, **data):
-        raise NotImplementedError
+    @field_validator("valor", mode="before")
+    @classmethod
+    def _valor_deve_ser_decimal(cls, v):
+        if isinstance(v, float):
+            raise ValueError("valor não pode ser float; use Decimal ou str")
+        return v
+
+    @field_validator("valor")
+    @classmethod
+    def _valor_positivo_e_duas_casas(cls, v: Decimal) -> Decimal:
+        if v <= 0:
+            raise ValueError("valor deve ser positivo")
+        expoente = v.as_tuple().exponent
+        if isinstance(expoente, int) and expoente < -2:
+            raise ValueError("valor não pode ter mais de 2 casas decimais")
+        return v
