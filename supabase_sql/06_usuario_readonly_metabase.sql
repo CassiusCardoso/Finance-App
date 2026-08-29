@@ -1,0 +1,32 @@
+-- =============================================================
+-- 06_usuario_readonly_metabase.sql
+-- Usuário Postgres somente leitura para o Metabase (v4 — "Dashboard").
+-- Fonte: docs/FERRAMENTAS.md §10 "Metabase — mais poderoso, zero código".
+--
+-- NÃO EXECUTE AGORA. Isto é só para quando a v4 (dashboard) for
+-- implementada. Guardado aqui para não se perder.
+--
+-- Passos ao chegar na v4:
+-- 1. Troque '<SENHA_FORTE_AQUI>' por uma senha gerada (ex.: openssl rand -base64 24).
+-- 2. Rode este script no SQL Editor do Supabase (schema public).
+-- 3. Guarde a senha num cofre (nunca no repositório) e configure o
+--    Metabase/Streamlit com essa credencial, nunca com a service_role key.
+-- 4. Nunca exponha o dashboard com link público sem autenticação
+--    (ARQUITETURA.md §10 "Segurança").
+-- =============================================================
+
+-- create user metabase_ro with password '<SENHA_FORTE_AQUI>';
+-- grant connect on database postgres to metabase_ro;
+-- grant usage on schema public to metabase_ro;
+-- grant select on all tables in schema public to metabase_ro;
+
+-- Garante que tabelas criadas DEPOIS deste ponto também fiquem visíveis
+-- ao metabase_ro sem precisar rodar o GRANT de novo:
+-- alter default privileges in schema public grant select on tables to metabase_ro;
+
+-- Observação: RLS (04_rls.sql) usa auth.uid(), que só existe em conexões
+-- autenticadas via Supabase Auth. Uma role Postgres pura como metabase_ro
+-- não passa por esse mecanismo — ela lê tudo que o GRANT permitir,
+-- independentemente de RLS. Por isso o Metabase deve rodar atrás de
+-- autenticação própria (senha do Streamlit, ou auth do Metabase) e nunca
+-- ficar público, mesmo com RLS habilitado nas tabelas.
