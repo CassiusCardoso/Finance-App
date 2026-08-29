@@ -2,15 +2,33 @@
 """
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Header, HTTPException, Request
 from telegram import Bot, Update
+from telegram.ext import (
+    Application,
+    CallbackQueryHandler,
+    CommandHandler,
+    ContextTypes,
+    MessageHandler,
+    filters,
+)
 
 from app.bot.guards import deve_processar
-from app.bot.keyboards import teclado_confirmacao
+from app.bot.handlers import (
+    cmd_categorias,
+    cmd_desfazer,
+    cmd_editar,
+    cmd_exportar,
+    cmd_orcamento,
+    cmd_resumo,
+    on_callback_confirmacao,
+    on_texto,
+)
 from app.config import settings
-from app.core.llm import parse_com_llm
-from app.core.parser import parse_mensagem
-from app.db.repo import marcar_processado
+from app.db.repo import carregar_aliases, get_or_create_usuario
+from app.db.session import nova_sessao
 from app.reports.resumo_semanal import resumo_semanal
 
 if settings.SENTRY_DSN:
@@ -21,23 +39,60 @@ if settings.SENTRY_DSN:
     except ImportError:
         pass
 
-app = FastAPI(title="Finance App Bot")
-
-# Sessão de banco e aliases de categoria injetados em produção; None por padrão
-# para não exigir infraestrutura real durante os testes/import deste módulo.
-_session = None
-_aliases: dict[str, str] = {}
-_bot: Bot | None = None
-_llm_client = None  # client Anthropic injetado em produção (nunca instanciado aqui)
+_ptb_app: Application | None = None
+_usuario_id = None
 
 
-def _categorias_reais() -> list[str]:
-    """Lista de categorias reais para restringir o enum do fallback LLM.
+def _build_llm_client():
+    if not settings.ANTHROPIC_API_KEY:
+        return None
+    try:
+        from anthropic import AsyncAnthropic
 
-    Em produção viria do banco (categorias cadastradas); por enquanto deriva
-    dos aliases configurados, já que não há banco real conectado neste módulo.
-    """
-    return sorted(set(_aliases.values()))
+        return AsyncAnthropic(api_key=settings.ANTHROPIC_API_KEY)
+    except ImportError:
+        return None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global _ptb_app, _usuario_id
+
+    if settings.TELEGRAM_BOT_TOKEN:
+        ptb_app = Application.builder().token(settings.TELEGRAM_BOT_TOKEN).build()
+        ptb_app.add_handler(CommandHandler("resumo", cmd_resumo))
+        ptb_app.add_handler(CommandHandler("desfazer", cmd_desfazer))
+        ptb_app.add_handler(CommandHandler("editar", cmd_editar))
+        ptb_app.add_handler(CommandHandler("categorias", cmd_categorias))
+        ptb_app.add_handler(CommandHandler("orcamento", cmd_orcamento))
+        ptb_app.add_handler(CommandHandler("exportar", cmd_exportar))
+        ptb_app.add_handler(CallbackQueryHandler(on_callback_confirmacao))
+        ptb_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_texto))
+
+        await ptb_app.initialize()
+
+        if settings.DATABASE_URL and settings.allowed_chat_ids:
+            sessao_setup = nova_sessao()
+            try:
+                _usuario_id = await get_or_create_usuario(
+                    sessao_setup, settings.allowed_chat_ids[0]
+                )
+                aliases = await carregar_aliases(sessao_setup, _usuario_id)
+            finally:
+                await sessao_setup.close()
+            ptb_app.bot_data["aliases"] = aliases
+            ptb_app.bot_data["usuario_id"] = _usuario_id
+
+        ptb_app.bot_data["llm_client"] = _build_llm_client()
+        _ptb_app = ptb_app
+
+    yield
+
+    if _ptb_app is not None:
+        await _ptb_app.shutdown()
+
+
+app = FastAPI(title="Finance App Bot", lifespan=lifespan)
 
 
 @app.get("/health")
@@ -53,20 +108,41 @@ async def job_resumo_semanal(x_job_token: str | None = Header(default=None)) -> 
     if not settings.JOB_TOKEN or x_job_token != settings.JOB_TOKEN:
         raise HTTPException(status_code=401, detail="token inválido")
 
-    lancamentos_semana_atual = _lancamentos_semana_atual()
-    lancamentos_semana_anterior = _lancamentos_semana_anterior()
+    from datetime import date, timedelta
+
+    from app.db.repo import listar_lancamentos
+
+    lancamentos_semana_atual: list = []
+    lancamentos_semana_anterior: list = []
+
+    if settings.DATABASE_URL and _usuario_id is not None:
+        sessao = nova_sessao()
+        try:
+            todos = await listar_lancamentos(sessao, _usuario_id)
+        finally:
+            await sessao.close()
+
+        hoje = date.today()
+        inicio_semana_atual = hoje - timedelta(days=hoje.weekday())
+        inicio_semana_anterior = inicio_semana_atual - timedelta(days=7)
+
+        lancamentos_semana_atual = [
+            lanc
+            for lanc in todos
+            if lanc.get("deletado_em") is None and lanc["data"] >= inicio_semana_atual
+        ]
+        lancamentos_semana_anterior = [
+            lanc
+            for lanc in todos
+            if lanc.get("deletado_em") is None
+            and inicio_semana_anterior <= lanc["data"] < inicio_semana_atual
+        ]
+
     resultado = resumo_semanal(lancamentos_semana_atual, lancamentos_semana_anterior)
-    return {"ok": True, "resumo": {**resultado, "total_atual": str(resultado["total_atual"]), "total_anterior": str(resultado["total_anterior"])}}
-
-
-def _lancamentos_semana_atual() -> list:
-    """Lançamentos da semana atual; em produção viria do banco real (_session)."""
-    return []
-
-
-def _lancamentos_semana_anterior() -> list:
-    """Lançamentos da semana anterior; em produção viria do banco real (_session)."""
-    return []
+    return {
+        "ok": True,
+        "resumo": {**resultado, "total_atual": str(resultado["total_atual"]), "total_anterior": str(resultado["total_anterior"])},
+    }
 
 
 @app.post("/webhook")
@@ -76,37 +152,29 @@ async def webhook(request: Request, x_telegram_bot_api_secret_token: str | None 
     ):
         raise HTTPException(status_code=401, detail="secret inválido")
 
+    if _ptb_app is None:
+        return {"ok": True}
+
     payload = await request.json()
-    update = Update.de_json(payload, _bot)
+    update = Update.de_json(payload, _ptb_app.bot)
 
     if update is None or update.effective_chat is None:
         return {"ok": True}
 
-    if not await deve_processar(update, settings.allowed_chat_ids, _session):
-        return {"ok": True}
+    sessao = nova_sessao() if settings.DATABASE_URL else None
+    try:
+        if not await deve_processar(update, settings.allowed_chat_ids, sessao):
+            return {"ok": True}
 
-    await marcar_processado(_session, update.update_id)
+        if sessao is not None:
+            from app.db.repo import marcar_processado
 
-    texto = update.effective_message.text if update.effective_message else None
-    if not texto:
-        return {"ok": True}
+            await marcar_processado(sessao, update.update_id)
 
-    lancamento = parse_mensagem(texto, _aliases)
-    if lancamento is None and _llm_client is not None:
-        try:
-            lancamento = await parse_com_llm(texto, _categorias_reais(), _llm_client)
-        except Exception:
-            lancamento = None
+        _ptb_app.bot_data["session"] = sessao
+        await _ptb_app.process_update(update)
+    finally:
+        if sessao is not None:
+            await sessao.close()
 
-    if lancamento is None:
-        await update.effective_message.reply_text(
-            "Não entendi. Tente reformular, ex.: 'gastei 50 no mercado'."
-        )
-        return {"ok": True}
-
-    await update.effective_message.reply_text(
-        f"Confirma? R$ {lancamento.valor:.2f} · {lancamento.categoria} · "
-        f"{lancamento.data.strftime('%d/%m')}",
-        reply_markup=teclado_confirmacao(),
-    )
     return {"ok": True}

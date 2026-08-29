@@ -7,52 +7,151 @@ com a `FakeSession` usada nos testes (ver tests/conftest.py), que expõe:
   - session.updates_processados: set[int]
   - session.lancamentos: list[dict]
   - session.add_lancamento(**kwargs) -> dict
+
+Quando `session` é uma AsyncSession real (sem esses atributos de teste),
+cada função executa a query correspondente contra o Postgres via SQLAlchemy.
 """
 from __future__ import annotations
 
 from datetime import datetime, timezone
 from typing import Any
 
+from sqlalchemy import select
+
 from app.core.schemas import Lancamento
+from app.db.models import Categoria, Lancamento as LancamentoORM, Orcamento as OrcamentoORM
+from app.db.models import TelegramUpdate, Usuario
+
+
+def _e_fake(session: Any) -> bool:
+    return hasattr(session, "updates_processados")
+
+
+async def get_or_create_usuario(session: Any, telegram_id: int, nome: str = "") -> Any:
+    """Busca o usuário pelo telegram_id; cria se não existir. Retorna o id (uuid ou o próprio objeto no fake)."""
+    if _e_fake(session):
+        usuario = session.usuarios_por_telegram_id.get(telegram_id)  # type: ignore[attr-defined]
+        if usuario is None:
+            usuario = session.add_usuario(telegram_id=telegram_id, nome=nome)  # type: ignore[attr-defined]
+        return usuario["id"]
+
+    result = await session.execute(select(Usuario).where(Usuario.telegram_id == telegram_id))
+    usuario = result.scalar_one_or_none()
+    if usuario is None:
+        usuario = Usuario(telegram_id=telegram_id, nome=nome or str(telegram_id))
+        session.add(usuario)
+        await session.commit()
+        await session.refresh(usuario)
+    return usuario.id
+
+
+async def carregar_aliases(session: Any, usuario_id: Any) -> dict[str, str]:
+    """Carrega {alias: categoria_nome} do banco para montar o parser determinístico."""
+    if _e_fake(session):
+        return dict(getattr(session, "aliases", {}))
+
+    result = await session.execute(
+        select(Categoria.nome, Categoria).where(Categoria.usuario_id == usuario_id)
+    )
+    aliases: dict[str, str] = {}
+    for nome, categoria in result.all():
+        for alias in categoria.aliases:
+            aliases[alias.alias] = nome
+    return aliases
+
+
+async def _categoria_id(session: Any, usuario_id: Any, nome: str) -> int | None:
+    result = await session.execute(
+        select(Categoria.id).where(Categoria.usuario_id == usuario_id, Categoria.nome == nome)
+    )
+    categoria_id = result.scalar_one_or_none()
+    if categoria_id is not None:
+        return categoria_id
+    result = await session.execute(
+        select(Categoria.id).where(Categoria.usuario_id == usuario_id, Categoria.nome == "Outros")
+    )
+    return result.scalar_one_or_none()
 
 
 async def ja_processado(session: Any, update_id: int) -> bool:
     """True se `update_id` já está registrado em telegram_updates."""
-    return update_id in session.updates_processados
+    if _e_fake(session):
+        return update_id in session.updates_processados
+
+    result = await session.execute(
+        select(TelegramUpdate).where(TelegramUpdate.update_id == update_id)
+    )
+    return result.scalar_one_or_none() is not None
 
 
 async def marcar_processado(session: Any, update_id: int) -> None:
     """Registra `update_id` em telegram_updates (idempotência)."""
-    session.updates_processados.add(update_id)
+    if _e_fake(session):
+        session.updates_processados.add(update_id)
+        return
+
+    session.add(TelegramUpdate(update_id=update_id))
+    await session.commit()
 
 
 async def salvar_lancamento(session: Any, usuario_id: Any, lancamento: Lancamento) -> Any:
     """Persiste um Lancamento confirmado. Retorna o registro criado."""
-    return session.add_lancamento(
+    if _e_fake(session):
+        return session.add_lancamento(
+            usuario_id=usuario_id,
+            valor=lancamento.valor,
+            categoria=lancamento.categoria,
+            tipo=lancamento.tipo,
+            data=lancamento.data,
+            descricao=lancamento.descricao,
+            origem=lancamento.origem,
+            texto_bruto=lancamento.texto_bruto,
+            confianca=lancamento.confianca,
+        )
+
+    categoria_id = await _categoria_id(session, usuario_id, lancamento.categoria)
+    registro = LancamentoORM(
         usuario_id=usuario_id,
+        categoria_id=categoria_id,
         valor=lancamento.valor,
-        categoria=lancamento.categoria,
-        tipo=lancamento.tipo,
-        data=lancamento.data,
+        tipo=lancamento.tipo.value,
         descricao=lancamento.descricao,
-        origem=lancamento.origem,
+        data=lancamento.data,
+        origem=lancamento.origem.value,
         texto_bruto=lancamento.texto_bruto,
-        confianca=lancamento.confianca,
+        confianca=lancamento.confianca.value,
     )
+    session.add(registro)
+    await session.commit()
+    await session.refresh(registro)
+    return registro
 
 
 async def desfazer_ultimo(session: Any, usuario_id: Any) -> Any:
     """Soft delete (`deletado_em`) do último lançamento não deletado do usuário."""
-    candidatos = [
-        lanc
-        for lanc in session.lancamentos
-        if lanc.get("usuario_id") == usuario_id and lanc.get("deletado_em") is None
-    ]
-    if not candidatos:
-        return None
+    if _e_fake(session):
+        candidatos = [
+            lanc
+            for lanc in session.lancamentos
+            if lanc.get("usuario_id") == usuario_id and lanc.get("deletado_em") is None
+        ]
+        if not candidatos:
+            return None
+        ultimo = max(candidatos, key=lambda lanc: lanc["data"])
+        ultimo["deletado_em"] = datetime.now(timezone.utc)
+        return ultimo
 
-    ultimo = max(candidatos, key=lambda lanc: lanc["data"])
-    ultimo["deletado_em"] = datetime.now(timezone.utc)
+    result = await session.execute(
+        select(LancamentoORM)
+        .where(LancamentoORM.usuario_id == usuario_id, LancamentoORM.deletado_em.is_(None))
+        .order_by(LancamentoORM.criado_em.desc())
+        .limit(1)
+    )
+    ultimo = result.scalar_one_or_none()
+    if ultimo is None:
+        return None
+    ultimo.deletado_em = datetime.now(timezone.utc)
+    await session.commit()
     return ultimo
 
 
@@ -64,29 +163,98 @@ async def salvar_orcamento(
     mes_referencia: Any,
 ) -> Any:
     """Persiste um orçamento (categoria/mês) do usuário. Retorna o registro criado."""
-    return session.add_orcamento(
+    if _e_fake(session):
+        return session.add_orcamento(
+            usuario_id=usuario_id,
+            categoria=categoria,
+            valor_limite=valor_limite,
+            mes_referencia=mes_referencia,
+        )
+
+    categoria_id = await _categoria_id(session, usuario_id, categoria)
+    result = await session.execute(
+        select(OrcamentoORM).where(
+            OrcamentoORM.usuario_id == usuario_id,
+            OrcamentoORM.categoria_id == categoria_id,
+            OrcamentoORM.mes_referencia == mes_referencia,
+        )
+    )
+    existente = result.scalar_one_or_none()
+    if existente is not None:
+        existente.valor_limite = valor_limite
+        await session.commit()
+        return existente
+
+    registro = OrcamentoORM(
         usuario_id=usuario_id,
-        categoria=categoria,
+        categoria_id=categoria_id,
         valor_limite=valor_limite,
         mes_referencia=mes_referencia,
     )
+    session.add(registro)
+    await session.commit()
+    await session.refresh(registro)
+    return registro
+
+
+async def listar_lancamentos(session: Any, usuario_id: Any) -> list[dict]:
+    """Lista os lançamentos do usuário como dicts (data/categoria/tipo/valor/descricao/deletado_em),
+    formato esperado por app/reports/resumo.py e app/reports/exportar.py."""
+    if _e_fake(session):
+        return [lanc for lanc in session.lancamentos if lanc.get("usuario_id") == usuario_id]
+
+    result = await session.execute(
+        select(LancamentoORM, Categoria.nome)
+        .join(Categoria, Categoria.id == LancamentoORM.categoria_id)
+        .where(LancamentoORM.usuario_id == usuario_id)
+    )
+    return [
+        {
+            "data": lanc.data,
+            "categoria": nome,
+            "tipo": lanc.tipo,
+            "valor": lanc.valor,
+            "descricao": lanc.descricao,
+            "deletado_em": lanc.deletado_em,
+        }
+        for lanc, nome in result.all()
+    ]
 
 
 async def editar_ultimo(session: Any, usuario_id: Any, lancamento: Lancamento) -> Any:
     """Edita o último lançamento não deletado do usuário com os dados de `lancamento`."""
-    candidatos = [
-        lanc
-        for lanc in session.lancamentos
-        if lanc.get("usuario_id") == usuario_id and lanc.get("deletado_em") is None
-    ]
-    if not candidatos:
+    if _e_fake(session):
+        candidatos = [
+            lanc
+            for lanc in session.lancamentos
+            if lanc.get("usuario_id") == usuario_id and lanc.get("deletado_em") is None
+        ]
+        if not candidatos:
+            return None
+        ultimo = max(candidatos, key=lambda lanc: lanc["data"])
+        ultimo["valor"] = lancamento.valor
+        ultimo["categoria"] = lancamento.categoria
+        ultimo["tipo"] = lancamento.tipo
+        ultimo["data"] = lancamento.data
+        ultimo["descricao"] = lancamento.descricao
+        ultimo["confianca"] = lancamento.confianca
+        return ultimo
+
+    result = await session.execute(
+        select(LancamentoORM)
+        .where(LancamentoORM.usuario_id == usuario_id, LancamentoORM.deletado_em.is_(None))
+        .order_by(LancamentoORM.criado_em.desc())
+        .limit(1)
+    )
+    ultimo = result.scalar_one_or_none()
+    if ultimo is None:
         return None
 
-    ultimo = max(candidatos, key=lambda lanc: lanc["data"])
-    ultimo["valor"] = lancamento.valor
-    ultimo["categoria"] = lancamento.categoria
-    ultimo["tipo"] = lancamento.tipo
-    ultimo["data"] = lancamento.data
-    ultimo["descricao"] = lancamento.descricao
-    ultimo["confianca"] = lancamento.confianca
+    ultimo.valor = lancamento.valor
+    ultimo.categoria_id = await _categoria_id(session, usuario_id, lancamento.categoria)
+    ultimo.tipo = lancamento.tipo.value
+    ultimo.data = lancamento.data
+    ultimo.descricao = lancamento.descricao
+    ultimo.confianca = lancamento.confianca.value
+    await session.commit()
     return ultimo

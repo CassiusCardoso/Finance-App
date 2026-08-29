@@ -11,17 +11,50 @@ from telegram import Update
 from telegram.ext import ContextTypes
 
 from app.bot.keyboards import CB_CANCELAR, CB_CONFIRMAR, CB_EDITAR, teclado_confirmacao
+from app.core.llm import parse_com_llm
 from app.core.orcamento import definir_orcamento
 from app.core.parser import parse_mensagem
-from app.db.repo import desfazer_ultimo, editar_ultimo, salvar_lancamento
+from app.db.repo import desfazer_ultimo, editar_ultimo, listar_lancamentos, salvar_lancamento
 from app.reports.exportar import gerar_csv
 from app.reports.resumo import resumo_por_categoria
+
+
+async def on_texto(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Mensagem livre (não comando): tenta o parser, cai para o LLM, pede confirmação."""
+    texto = update.message.text if update.message else None
+    if not texto:
+        return
+
+    aliases = context.bot_data.get("aliases", {})
+    llm_client = context.bot_data.get("llm_client")
+    categorias = sorted(set(aliases.values())) if aliases else []
+
+    lancamento = parse_mensagem(texto, aliases)
+    if lancamento is None and llm_client is not None and categorias:
+        try:
+            lancamento = await parse_com_llm(texto, categorias, llm_client)
+        except Exception:
+            lancamento = None
+
+    if lancamento is None:
+        await update.message.reply_text(
+            "Não entendi. Tente reformular, ex.: 'gastei 50 no mercado'."
+        )
+        return
+
+    context.user_data["lancamento_pendente"] = lancamento
+    await update.message.reply_text(
+        f"Confirma? R$ {lancamento.valor:.2f} · {lancamento.categoria} · "
+        f"{lancamento.data.strftime('%d/%m')}",
+        reply_markup=teclado_confirmacao(),
+    )
 
 
 async def cmd_resumo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """/resumo — agrupa gastos do mês atual por categoria e responde em texto."""
     session = context.bot_data.get("session")
-    lancamentos = context.bot_data.get("lancamentos", [])
+    usuario_id = context.bot_data.get("usuario_id")
+    lancamentos = await listar_lancamentos(session, usuario_id) if session is not None else []
     hoje = date.today()
 
     resultado = resumo_por_categoria(lancamentos, date(hoje.year, hoje.month, 1))
@@ -121,7 +154,9 @@ async def cmd_orcamento(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 
 async def cmd_exportar(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """/exportar — gera um CSV do mês atual (por padrão) e envia como documento."""
-    lancamentos = context.bot_data.get("lancamentos", [])
+    session = context.bot_data.get("session")
+    usuario_id = context.bot_data.get("usuario_id")
+    lancamentos = await listar_lancamentos(session, usuario_id) if session is not None else []
     hoje = date.today()
 
     do_mes = [
@@ -166,5 +201,6 @@ __all__ = [
     "cmd_orcamento",
     "cmd_exportar",
     "on_callback_confirmacao",
+    "on_texto",
     "teclado_confirmacao",
 ]
