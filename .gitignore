@@ -11,3 +11,6 @@ dist/
 build/
 .mcp.json
 !.mcp.json.example
+
+# Streamlit dashboard secrets (v4)
+dashboard/.streamlit/secrets.toml
