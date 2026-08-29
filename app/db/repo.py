@@ -19,7 +19,7 @@ from typing import Any
 from sqlalchemy import select
 
 from app.core.schemas import Lancamento
-from app.db.models import Categoria, Lancamento as LancamentoORM, Orcamento as OrcamentoORM
+from app.db.models import Categoria, CategoriaAlias, Lancamento as LancamentoORM, Orcamento as OrcamentoORM
 from app.db.models import TelegramUpdate, Usuario
 
 
@@ -51,13 +51,11 @@ async def carregar_aliases(session: Any, usuario_id: Any) -> dict[str, str]:
         return dict(getattr(session, "aliases", {}))
 
     result = await session.execute(
-        select(Categoria.nome, Categoria).where(Categoria.usuario_id == usuario_id)
+        select(CategoriaAlias.alias, Categoria.nome)
+        .join(Categoria, Categoria.id == CategoriaAlias.categoria_id)
+        .where(Categoria.usuario_id == usuario_id)
     )
-    aliases: dict[str, str] = {}
-    for nome, categoria in result.all():
-        for alias in categoria.aliases:
-            aliases[alias.alias] = nome
-    return aliases
+    return {alias: nome for alias, nome in result.all()}
 
 
 async def _categoria_id(session: Any, usuario_id: Any, nome: str) -> int | None:
