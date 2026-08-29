@@ -19,6 +19,7 @@ from typing import Any
 
 from sqlalchemy import select
 
+from app.core.parser import _sem_acento
 from app.core.schemas import Lancamento
 from app.db.models import Categoria, CategoriaAlias, Lancamento as LancamentoORM, Orcamento as OrcamentoORM
 from app.db.models import TelegramUpdate, Usuario
@@ -68,8 +69,21 @@ async def _categoria_id(session: Any, usuario_id: Any, nome: str) -> int | None:
     categoria_id = result.scalar_one_or_none()
     if categoria_id is not None:
         return categoria_id
+
+    # Match exato falhou — tenta de novo ignorando acento/maiúsculas, pois o
+    # nome digitado (ex.: "/orcamento Alimentação") pode ter acento mesmo
+    # quando o nome gravado no banco não tem (ou vice-versa).
+    result = await session.execute(
+        select(Categoria.id, Categoria.nome).where(Categoria.usuario_id == usuario_id)
+    )
+    nome_normalizado = _sem_acento(nome).lower()
+    for categoria_id_candidato, nome_candidato in result.all():
+        if _sem_acento(nome_candidato).lower() == nome_normalizado:
+            return categoria_id_candidato
+
     logger.warning(
-        "_categoria_id: %r não encontrada para usuario_id=%s — caindo para 'Outros'",
+        "_categoria_id: %r não encontrada (nem por match exato nem normalizado) "
+        "para usuario_id=%s — caindo para 'Outros'",
         nome,
         usuario_id,
     )
