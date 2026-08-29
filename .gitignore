@@ -1,0 +1,13 @@
+.env
+.venv
+__pycache__/
+.uv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+.DS_Store
+dist/
+build/
+.mcp.json
+!.mcp.json.example

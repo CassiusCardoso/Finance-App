@@ -1,0 +1,12 @@
+name: Resumo semanal
+on:
+  schedule:
+    - cron: '0 23 * * 0'   # domingo 20h de Brasilia
+  workflow_dispatch:
+jobs:
+  resumo:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsS -X POST "${{ secrets.APP_URL }}/jobs/resumo-semanal" \
+               -H "X-Job-Token: ${{ secrets.JOB_TOKEN }}"
