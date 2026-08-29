@@ -1,0 +1,46 @@
+# Dependências e ambientes virtuais
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.uv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Build e artefatos
+dist/
+build/
+*.egg-info/
+.next/
+out/
+
+# Controle de versão
+.git/
+
+# Segredos e ambiente local (nunca devem ser lidos/indexados)
+.env
+.env.*
+!.env.example
+
+# Logs e temporários
+*.log
+tmp/
+temp/
+.cache/
+
+# Dados e backups locais
+*.sqlite3
+*.db
+backup_*.sql
+
+# Editor/OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Migrações antigas do Alembic não precisam ser relidas por completo
+# (mantenha se quiser que o assistente veja o histórico de schema)
+# alembic/versions/
