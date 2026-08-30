@@ -29,11 +29,19 @@ BASE_QUERY = """
         c.emoji as categoria_emoji
     from lancamentos l
     join categorias c on c.id = l.categoria_id
-    where l.usuario_id = :usuario_id
+    where l.usuario_id = {usuario_id_expr}
       and l.deletado_em is null
       and l.data >= :data_inicio
       and l.data <= :data_fim
 """
+
+
+def _usuario_id_expr(engine: Engine) -> str:
+    """No Postgres, `usuario_id` é uma coluna `uuid` e precisa de cast
+    explícito do parâmetro (texto) para comparar sem erro de tipo. No
+    SQLite (usado nos testes), a coluna é `text` e o cast `as uuid` não
+    existe, então usamos o parâmetro puro nesse caso."""
+    return "cast(:usuario_id as uuid)" if engine.dialect.name == "postgresql" else ":usuario_id"
 
 
 def get_lancamentos(
@@ -44,7 +52,7 @@ def get_lancamentos(
     categoria: Optional[str] = None,
 ) -> pd.DataFrame:
     """Retorna os lançamentos do usuário no período (e categoria, se informada)."""
-    query = BASE_QUERY
+    query = BASE_QUERY.format(usuario_id_expr=_usuario_id_expr(engine))
     params = {
         "usuario_id": usuario_id,
         "data_inicio": data_inicio,
@@ -70,7 +78,7 @@ def get_categorias(engine: Engine, usuario_id: str) -> pd.DataFrame:
     """
     query = (
         "select id, nome, emoji, tipo from categorias "
-        "where (usuario_id = :usuario_id or usuario_id is null) "
+        f"where (usuario_id = {_usuario_id_expr(engine)} or usuario_id is null) "
         "and ativa = true "
         "order by nome"
     )
