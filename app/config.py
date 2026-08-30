@@ -27,6 +27,8 @@ class Settings(BaseSettings):
         "JOB_TOKEN",
         "TZ",
         "STT_BACKEND",
+        "DASHBOARD_URL",
+        "DASHBOARD_AUTO_LOGIN_TOKEN",
         mode="before",
     )
     @classmethod
@@ -54,6 +56,9 @@ class Settings(BaseSettings):
     TZ: str = "America/Sao_Paulo"
 
     STT_BACKEND: str = "groq"
+
+    DASHBOARD_URL: str = ""
+    DASHBOARD_AUTO_LOGIN_TOKEN: str = ""
 
     _allowed_chat_ids_override: list[int] | None = PrivateAttr(default=None)
 

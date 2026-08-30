@@ -20,6 +20,7 @@ from telegram.ext import (
 from app.bot.guards import deve_processar
 from app.bot.handlers import (
     cmd_categorias,
+    cmd_dashboard,
     cmd_desfazer,
     cmd_editar,
     cmd_exportar,
@@ -98,6 +99,7 @@ async def lifespan(app: FastAPI):
         ptb_app.add_handler(CommandHandler("desfazer", cmd_desfazer))
         ptb_app.add_handler(CommandHandler("editar", cmd_editar))
         ptb_app.add_handler(CommandHandler("categorias", cmd_categorias))
+        ptb_app.add_handler(CommandHandler("dashboard", cmd_dashboard))
         ptb_app.add_handler(CommandHandler("orcamento", cmd_orcamento))
         ptb_app.add_handler(CommandHandler("recorrencia", cmd_recorrencia))
         ptb_app.add_handler(CommandHandler("recorrencias", cmd_recorrencias))

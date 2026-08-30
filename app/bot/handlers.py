@@ -18,6 +18,7 @@ from app.core.multi_parser import parse_multiplos
 from app.core.orcamento import verificar_alertas, definir_orcamento
 from app.core.parser import parse_mensagem
 from app.core.schemas import Lancamento, TipoLancamento
+from app.config import settings
 from app.db.repo import (
     criar_recorrencia,
     desativar_recorrencia,
@@ -266,6 +267,22 @@ async def cmd_categorias(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     await update.message.reply_text("Categorias:\n" + "\n".join(f"- {c}" for c in categorias))
 
 
+async def cmd_dashboard(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """/dashboard — manda o link do dashboard web, com autologin se configurado."""
+    if not settings.DASHBOARD_URL:
+        await update.message.reply_text(
+            "Dashboard ainda não configurado (falta DASHBOARD_URL)."
+        )
+        return
+
+    url = settings.DASHBOARD_URL
+    if settings.DASHBOARD_AUTO_LOGIN_TOKEN:
+        separador = "&" if "?" in url else "?"
+        url = f"{url}{separador}token={settings.DASHBOARD_AUTO_LOGIN_TOKEN}"
+
+    await update.message.reply_text(f"📊 Seu dashboard: {url}")
+
+
 async def cmd_orcamento(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """/orcamento <categoria> <valor> — define o orçamento mensal de uma categoria."""
     session = context.bot_data.get("session")
@@ -495,6 +512,7 @@ __all__ = [
     "cmd_desfazer",
     "cmd_editar",
     "cmd_categorias",
+    "cmd_dashboard",
     "cmd_orcamento",
     "cmd_recorrencia",
     "cmd_recorrencias",

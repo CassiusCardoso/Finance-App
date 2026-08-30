@@ -52,9 +52,22 @@ def checar_login(usuario: str, senha: str) -> bool:
     return usuario == usuario_esperado and _hash(senha) == hash_esperado
 
 
+def _autologin_valido(token_esperado: str | None, token_recebido: str | None) -> bool:
+    """True se o token vindo por query param (?token=...) bate com o
+    configurado em st.secrets. Usado pelo link que o bot manda via /dashboard,
+    para não precisar digitar usuário/senha de novo."""
+    return bool(token_esperado) and token_recebido == token_esperado
+
+
 def tela_login() -> bool:
     """Renderiza o form de login. Retorna True se autenticado nesta sessão."""
     if st.session_state.get("autenticado"):
+        return True
+
+    token_esperado = st.secrets.get("auth", {}).get("auto_login_token")
+    token_recebido = st.query_params.get("token")
+    if _autologin_valido(token_esperado, token_recebido):
+        st.session_state["autenticado"] = True
         return True
 
     st.title("🔒 Login")
