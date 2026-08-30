@@ -16,6 +16,7 @@ import datetime as dt
 from typing import Optional
 
 import pandas as pd
+from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
 
@@ -63,7 +64,7 @@ def get_lancamentos(
         params["categoria"] = categoria
     query += " order by l.data desc"
 
-    df = pd.read_sql(query, engine, params=params)
+    df = pd.read_sql(text(query), engine, params=params)
     if not df.empty:
         df["data"] = pd.to_datetime(df["data"])
         df["valor"] = df["valor"].astype(float)
@@ -82,7 +83,7 @@ def get_categorias(engine: Engine, usuario_id: str) -> pd.DataFrame:
         "and ativa = true "
         "order by nome"
     )
-    return pd.read_sql(query, engine, params={"usuario_id": usuario_id})
+    return pd.read_sql(text(query), engine, params={"usuario_id": usuario_id})
 
 
 def total_periodo(df_lancamentos: pd.DataFrame) -> float:
