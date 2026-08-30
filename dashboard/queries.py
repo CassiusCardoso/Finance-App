@@ -30,6 +30,7 @@ BASE_QUERY = """
     from lancamentos l
     join categorias c on c.id = l.categoria_id
     where l.usuario_id = :usuario_id
+      and l.deletado_em is null
       and l.data >= :data_inicio
       and l.data <= :data_fim
 """
@@ -37,7 +38,7 @@ BASE_QUERY = """
 
 def get_lancamentos(
     engine: Engine,
-    usuario_id: int,
+    usuario_id: str,
     data_inicio: dt.date,
     data_fim: dt.date,
     categoria: Optional[str] = None,
@@ -61,9 +62,18 @@ def get_lancamentos(
     return df
 
 
-def get_categorias(engine: Engine, usuario_id: int) -> pd.DataFrame:
-    """Lista as categorias do usuário (para popular o filtro)."""
-    query = "select id, nome, emoji, tipo from categorias where usuario_id = :usuario_id order by nome"
+def get_categorias(engine: Engine, usuario_id: str) -> pd.DataFrame:
+    """Lista as categorias do usuário (para popular o filtro).
+
+    Inclui categorias globais (usuario_id is null, seed padrão do sistema)
+    além das categorias próprias do usuário, e exclui categorias inativas.
+    """
+    query = (
+        "select id, nome, emoji, tipo from categorias "
+        "where (usuario_id = :usuario_id or usuario_id is null) "
+        "and ativa = true "
+        "order by nome"
+    )
     return pd.read_sql(query, engine, params={"usuario_id": usuario_id})
 
 
@@ -100,7 +110,7 @@ def evolucao_diaria(df_lancamentos: pd.DataFrame) -> pd.DataFrame:
 
 
 def comparativo_mes_atual_vs_anterior(
-    engine: Engine, usuario_id: int, referencia: Optional[dt.date] = None
+    engine: Engine, usuario_id: str, referencia: Optional[dt.date] = None
 ) -> dict:
     """Retorna totais do mês atual e do mês anterior a partir de `referencia`.
 

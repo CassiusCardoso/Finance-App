@@ -20,8 +20,10 @@ from typing import Any
 from sqlalchemy import select
 
 from app.core.parser import _sem_acento
+from app.core.recorrencia import Recorrencia
 from app.core.schemas import Lancamento
 from app.db.models import Categoria, CategoriaAlias, Lancamento as LancamentoORM, Orcamento as OrcamentoORM
+from app.db.models import Recorrencia as RecorrenciaORM
 from app.db.models import TelegramUpdate, Usuario
 
 logger = logging.getLogger(__name__)
@@ -147,8 +149,23 @@ async def salvar_lancamento(session: Any, usuario_id: Any, lancamento: Lancament
     return registro
 
 
-async def desfazer_ultimo(session: Any, usuario_id: Any) -> Any:
-    """Soft delete (`deletado_em`) do último lançamento não deletado do usuário."""
+def _ordenar_candidatos_mais_recente_primeiro(candidatos: list[dict]) -> list[dict]:
+    """Ordena lançamentos fake por data desc; empates (mesmo dia) desempatam pela
+    ordem de inserção na lista (o mais recentemente inserido primeiro).
+    """
+    # Reverter primeiro para que, entre lançamentos com a mesma `data`, o sort
+    # estável abaixo preserve "inserido por último vem primeiro".
+    invertidos = list(reversed(candidatos))
+    return sorted(invertidos, key=lambda lanc: lanc["data"], reverse=True)
+
+
+async def desfazer_ultimo(session: Any, usuario_id: Any, posicao: int = 1) -> Any:
+    """Soft delete (`deletado_em`) do lançamento na posição `posicao` (1 = mais
+    recente, 2 = segundo mais recente, etc.) não deletado do usuário.
+    """
+    if posicao < 1:
+        return None
+
     if _e_fake(session):
         candidatos = [
             lanc
@@ -157,22 +174,26 @@ async def desfazer_ultimo(session: Any, usuario_id: Any) -> Any:
         ]
         if not candidatos:
             return None
-        ultimo = max(candidatos, key=lambda lanc: lanc["data"])
-        ultimo["deletado_em"] = datetime.now(timezone.utc)
-        return ultimo
+        ordenados = _ordenar_candidatos_mais_recente_primeiro(candidatos)
+        if posicao > len(ordenados):
+            return None
+        alvo = ordenados[posicao - 1]
+        alvo["deletado_em"] = datetime.now(timezone.utc)
+        return alvo
 
     result = await session.execute(
         select(LancamentoORM)
         .where(LancamentoORM.usuario_id == usuario_id, LancamentoORM.deletado_em.is_(None))
         .order_by(LancamentoORM.criado_em.desc())
         .limit(1)
+        .offset(posicao - 1)
     )
-    ultimo = result.scalar_one_or_none()
-    if ultimo is None:
+    alvo = result.scalar_one_or_none()
+    if alvo is None:
         return None
-    ultimo.deletado_em = datetime.now(timezone.utc)
+    alvo.deletado_em = datetime.now(timezone.utc)
     await session.commit()
-    return ultimo
+    return alvo
 
 
 async def salvar_orcamento(
@@ -236,6 +257,7 @@ async def listar_lancamentos(session: Any, usuario_id: Any) -> list[dict]:
             "valor": lanc.valor,
             "descricao": lanc.descricao,
             "deletado_em": lanc.deletado_em,
+            "origem": lanc.origem,
         }
         for lanc, nome in result.all()
     ]
@@ -261,8 +283,13 @@ async def listar_orcamentos(session: Any, usuario_id: Any, mes_referencia: Any) 
     return {nome: valor_limite for nome, valor_limite in result.all()}
 
 
-async def editar_ultimo(session: Any, usuario_id: Any, lancamento: Lancamento) -> Any:
-    """Edita o último lançamento não deletado do usuário com os dados de `lancamento`."""
+async def editar_ultimo(session: Any, usuario_id: Any, lancamento: Lancamento, posicao: int = 1) -> Any:
+    """Edita o lançamento na posição `posicao` (1 = mais recente, 2 = segundo
+    mais recente, etc.) não deletado do usuário com os dados de `lancamento`.
+    """
+    if posicao < 1:
+        return None
+
     if _e_fake(session):
         candidatos = [
             lanc
@@ -271,30 +298,127 @@ async def editar_ultimo(session: Any, usuario_id: Any, lancamento: Lancamento) -
         ]
         if not candidatos:
             return None
-        ultimo = max(candidatos, key=lambda lanc: lanc["data"])
-        ultimo["valor"] = lancamento.valor
-        ultimo["categoria"] = lancamento.categoria
-        ultimo["tipo"] = lancamento.tipo
-        ultimo["data"] = lancamento.data
-        ultimo["descricao"] = lancamento.descricao
-        ultimo["confianca"] = lancamento.confianca
-        return ultimo
+        ordenados = _ordenar_candidatos_mais_recente_primeiro(candidatos)
+        if posicao > len(ordenados):
+            return None
+        alvo = ordenados[posicao - 1]
+        alvo["valor"] = lancamento.valor
+        alvo["categoria"] = lancamento.categoria
+        alvo["tipo"] = lancamento.tipo
+        alvo["data"] = lancamento.data
+        alvo["descricao"] = lancamento.descricao
+        alvo["confianca"] = lancamento.confianca
+        return alvo
 
     result = await session.execute(
         select(LancamentoORM)
         .where(LancamentoORM.usuario_id == usuario_id, LancamentoORM.deletado_em.is_(None))
         .order_by(LancamentoORM.criado_em.desc())
         .limit(1)
+        .offset(posicao - 1)
     )
-    ultimo = result.scalar_one_or_none()
-    if ultimo is None:
+    alvo = result.scalar_one_or_none()
+    if alvo is None:
         return None
 
-    ultimo.valor = lancamento.valor
-    ultimo.categoria_id = await _categoria_id(session, usuario_id, lancamento.categoria)
-    ultimo.tipo = lancamento.tipo.value
-    ultimo.data = lancamento.data
-    ultimo.descricao = lancamento.descricao
-    ultimo.confianca = lancamento.confianca.value
+    alvo.valor = lancamento.valor
+    alvo.categoria_id = await _categoria_id(session, usuario_id, lancamento.categoria)
+    alvo.tipo = lancamento.tipo.value
+    alvo.data = lancamento.data
+    alvo.descricao = lancamento.descricao
+    alvo.confianca = lancamento.confianca.value
     await session.commit()
-    return ultimo
+    return alvo
+
+
+async def criar_recorrencia(
+    session: Any,
+    usuario_id: Any,
+    categoria: str,
+    valor: Any,
+    dia_do_mes: int,
+    descricao: str | None = None,
+) -> Any:
+    """Cadastra uma nova recorrência (aluguel, assinatura etc.) para o usuário."""
+    if _e_fake(session):
+        return session.add_recorrencia(
+            usuario_id=usuario_id,
+            categoria=categoria,
+            valor=valor,
+            dia_do_mes=dia_do_mes,
+            descricao=descricao,
+            ativa=True,
+        )
+
+    registro = RecorrenciaORM(
+        usuario_id=usuario_id,
+        categoria=categoria,
+        valor=valor,
+        dia_do_mes=dia_do_mes,
+        descricao=descricao,
+        ativa=True,
+    )
+    session.add(registro)
+    await session.commit()
+    await session.refresh(registro)
+    return registro
+
+
+async def listar_recorrencias_ativas(session: Any, usuario_id: Any) -> list[Recorrencia]:
+    """Lista as recorrências ativas do usuário como instâncias do Pydantic `Recorrencia`."""
+    if _e_fake(session):
+        return [
+            Recorrencia(
+                categoria=rec["categoria"],
+                valor=rec["valor"],
+                dia_do_mes=rec["dia_do_mes"],
+                descricao=rec.get("descricao"),
+            )
+            for rec in session.recorrencias
+            if rec.get("usuario_id") == usuario_id and rec.get("ativa", True)
+        ]
+
+    result = await session.execute(
+        select(RecorrenciaORM).where(
+            RecorrenciaORM.usuario_id == usuario_id, RecorrenciaORM.ativa.is_(True)
+        )
+    )
+    return [
+        Recorrencia(
+            categoria=rec.categoria,
+            valor=rec.valor,
+            dia_do_mes=rec.dia_do_mes,
+            descricao=rec.descricao,
+        )
+        for rec in result.scalars().all()
+    ]
+
+
+async def desativar_recorrencia(session: Any, usuario_id: Any, categoria: str) -> bool:
+    """Marca `ativa=False` na recorrência da categoria informada. True se achou e desativou."""
+    if _e_fake(session):
+        encontrada = False
+        for rec in session.recorrencias:
+            if (
+                rec.get("usuario_id") == usuario_id
+                and rec.get("categoria") == categoria
+                and rec.get("ativa", True)
+            ):
+                rec["ativa"] = False
+                encontrada = True
+        return encontrada
+
+    result = await session.execute(
+        select(RecorrenciaORM).where(
+            RecorrenciaORM.usuario_id == usuario_id,
+            RecorrenciaORM.categoria == categoria,
+            RecorrenciaORM.ativa.is_(True),
+        )
+    )
+    registros = result.scalars().all()
+    if not registros:
+        return False
+    for registro in registros:
+        registro.ativa = False
+    await session.commit()
+    return True

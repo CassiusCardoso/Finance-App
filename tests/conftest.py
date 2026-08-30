@@ -73,6 +73,7 @@ class FakeSession:
         self.updates_processados: set[int] = set()
         self.lancamentos: list[dict] = []
         self.orcamentos: list[dict] = []
+        self.recorrencias: list[dict] = []
 
     def add_lancamento(self, **kwargs) -> dict:
         registro = {"deletado_em": None, **kwargs}
@@ -82,6 +83,11 @@ class FakeSession:
     def add_orcamento(self, **kwargs) -> dict:
         registro = dict(kwargs)
         self.orcamentos.append(registro)
+        return registro
+
+    def add_recorrencia(self, **kwargs) -> dict:
+        registro = {"ativa": True, "descricao": None, **kwargs}
+        self.recorrencias.append(registro)
         return registro
 
 

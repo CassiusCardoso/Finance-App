@@ -49,6 +49,10 @@ Pegue host/porta/nome do banco no painel do Supabase (Project Settings →
 Database). Ative "Connection pooling" (porta 6543, modo transaction) se o
 plano gratuito do Supabase estiver limitando conexões diretas.
 
+Em `secrets.toml` → `[app] usuario_id`, use o **UUID** da linha em
+`usuarios.id` (não o `telegram_id`) — veja
+`dashboard/.streamlit/secrets.toml.example`.
+
 ## Aviso de segurança
 
 **Nunca deixe o dashboard publicado sem autenticação.** Mesmo usando um

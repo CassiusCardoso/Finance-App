@@ -19,10 +19,13 @@ from app.core.orcamento import verificar_alertas, definir_orcamento
 from app.core.parser import parse_mensagem
 from app.core.schemas import Lancamento, TipoLancamento
 from app.db.repo import (
+    criar_recorrencia,
+    desativar_recorrencia,
     desfazer_ultimo,
     editar_ultimo,
     listar_lancamentos,
     listar_orcamentos,
+    listar_recorrencias_ativas,
     salvar_lancamento,
 )
 from app.reports.charts import gerar_grafico_pizza
@@ -182,28 +185,56 @@ async def cmd_resumo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
         await update.message.reply_photo(photo=io.BytesIO(grafico))
 
 
+def _extrair_posicao(args: list[str]) -> tuple[int, list[str]]:
+    """Extrai a posição de um comando, se o primeiro token for `#N` (N >= 1).
+
+    Retorna (posicao, args_restantes). Sem prefixo `#`, retorna (1, args)
+    inalterado — preserva 100% o comportamento anterior (edita/desfaz sempre
+    o mais recente).
+    """
+    if args and args[0].startswith("#") and args[0][1:].isdigit():
+        posicao = int(args[0][1:])
+        if posicao >= 1:
+            return posicao, args[1:]
+    return 1, args
+
+
 async def cmd_desfazer(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/desfazer — soft delete do último lançamento do usuário."""
+    """/desfazer — soft delete do último lançamento do usuário.
+
+    /desfazer #2 desfaz o segundo lançamento mais recente (útil quando um
+    lote com múltiplos gastos foi confirmado de uma vez).
+    """
     session = context.bot_data.get("session")
     usuario_id = context.bot_data.get("usuario_id")
 
-    desfeito = await desfazer_ultimo(session, usuario_id)
+    posicao, _ = _extrair_posicao(list(context.args) if context.args else [])
+
+    desfeito = await desfazer_ultimo(session, usuario_id, posicao)
     if desfeito is None:
         await update.message.reply_text("Nada para desfazer.")
-    else:
+    elif posicao == 1:
         await update.message.reply_text("Último lançamento desfeito.")
+    else:
+        await update.message.reply_text(f"Lançamento #{posicao} desfeito.")
 
 
 async def cmd_editar(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/editar <texto> — reinterpreta <texto> e substitui o último lançamento não deletado."""
+    """/editar <texto> — reinterpreta <texto> e substitui o último lançamento não deletado.
+
+    /editar #2 <texto> edita o segundo lançamento mais recente (útil quando um
+    lote com múltiplos gastos foi confirmado de uma vez).
+    """
     session = context.bot_data.get("session")
     aliases = context.bot_data.get("aliases", {})
     usuario_id = context.bot_data.get("usuario_id")
 
-    texto = " ".join(context.args) if context.args else ""
+    posicao, args_restantes = _extrair_posicao(list(context.args) if context.args else [])
+    texto = " ".join(args_restantes)
     if not texto.strip():
         await update.message.reply_text(
-            "Use: /editar <novo lançamento>, ex.: /editar 45 de uber"
+            "Use: /editar <novo lançamento> ou /editar #2 <novo lançamento>, "
+            "ex.: /editar 45 de uber"
         )
         return
 
@@ -214,12 +245,13 @@ async def cmd_editar(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
         )
         return
 
-    editado = await editar_ultimo(session, usuario_id, novo_lancamento)
+    editado = await editar_ultimo(session, usuario_id, novo_lancamento, posicao)
     if editado is None:
         await update.message.reply_text("Nada para editar.")
     else:
+        prefixo = "Atualizado" if posicao == 1 else f"Atualizado (#{posicao})"
         await update.message.reply_text(
-            f"Atualizado: R$ {novo_lancamento.valor:.2f} · {novo_lancamento.categoria}"
+            f"{prefixo}: R$ {novo_lancamento.valor:.2f} · {novo_lancamento.categoria}"
         )
 
 
@@ -275,6 +307,90 @@ async def cmd_orcamento(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
     await update.message.reply_text(
         f"Orçamento definido: {categoria} · R$ {valor_limite:.2f}/mês"
     )
+
+
+async def cmd_recorrencia(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """/recorrencia <categoria> <valor> <dia_do_mes> [descrição] — cadastra um
+    lançamento recorrente mensal (aluguel, assinatura etc.)."""
+    session = context.bot_data.get("session")
+    usuario_id = context.bot_data.get("usuario_id")
+
+    if not context.args or len(context.args) < 3:
+        await update.message.reply_text(
+            "Use: /recorrencia <categoria> <valor> <dia_do_mes> [descrição], "
+            "ex.: /recorrencia Moradia 1200 5 aluguel apê"
+        )
+        return
+
+    categoria, valor_bruto, dia_bruto, *descricao_partes = context.args
+    descricao = " ".join(descricao_partes) if descricao_partes else None
+
+    try:
+        valor = Decimal(valor_bruto.replace(",", "."))
+    except InvalidOperation:
+        await update.message.reply_text("Valor inválido. Use um número, ex.: 1200 ou 1200.00")
+        return
+
+    if valor <= 0:
+        await update.message.reply_text("O valor da recorrência deve ser positivo.")
+        return
+
+    try:
+        dia_do_mes = int(dia_bruto)
+    except ValueError:
+        await update.message.reply_text("Dia do mês inválido. Use um número entre 1 e 31.")
+        return
+
+    if not 1 <= dia_do_mes <= 31:
+        await update.message.reply_text("Dia do mês deve estar entre 1 e 31.")
+        return
+
+    await criar_recorrencia(session, usuario_id, categoria, valor, dia_do_mes, descricao)
+    logger.info(
+        "/recorrencia: categoria=%r valor=%s dia_do_mes=%s usuario_id=%s",
+        categoria,
+        valor,
+        dia_do_mes,
+        usuario_id,
+    )
+    await update.message.reply_text(
+        f"Recorrência cadastrada: {categoria} · R$ {valor:.2f} · todo dia {dia_do_mes}"
+    )
+
+
+async def cmd_recorrencias(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """/recorrencias — lista as recorrências ativas do usuário."""
+    session = context.bot_data.get("session")
+    usuario_id = context.bot_data.get("usuario_id")
+
+    recorrencias = await listar_recorrencias_ativas(session, usuario_id) if session is not None else []
+    if not recorrencias:
+        await update.message.reply_text("Nenhuma recorrência cadastrada.")
+        return
+
+    linhas = [
+        f"{rec.categoria}: R$ {rec.valor:.2f} · todo dia {rec.dia_do_mes}" for rec in recorrencias
+    ]
+    await update.message.reply_text("Recorrências ativas:\n" + "\n".join(linhas))
+
+
+async def cmd_removerrecorrencia(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """/removerrecorrencia <categoria> — desativa (soft) a recorrência da categoria."""
+    session = context.bot_data.get("session")
+    usuario_id = context.bot_data.get("usuario_id")
+
+    categoria = " ".join(context.args) if context.args else ""
+    if not categoria.strip():
+        await update.message.reply_text(
+            "Use: /removerrecorrencia <categoria>, ex.: /removerrecorrencia Moradia"
+        )
+        return
+
+    removida = await desativar_recorrencia(session, usuario_id, categoria)
+    if removida:
+        await update.message.reply_text(f"Recorrência de {categoria} removida.")
+    else:
+        await update.message.reply_text(f"Nenhuma recorrência ativa encontrada para {categoria}.")
 
 
 async def cmd_exportar(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -380,6 +496,9 @@ __all__ = [
     "cmd_editar",
     "cmd_categorias",
     "cmd_orcamento",
+    "cmd_recorrencia",
+    "cmd_recorrencias",
+    "cmd_removerrecorrencia",
     "cmd_exportar",
     "on_callback_confirmacao",
     "on_texto",

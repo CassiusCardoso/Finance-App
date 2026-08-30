@@ -22,7 +22,7 @@ from queries import (
     comparativo_mes_atual_vs_anterior,
 )
 
-USUARIO_ID = 1
+USUARIO_ID = "3fa85f64-5717-4562-b3fc-2c963f66afa6"
 
 
 @pytest.fixture
@@ -34,10 +34,11 @@ def engine():
                 """
                 create table categorias (
                     id integer primary key,
-                    usuario_id integer,
+                    usuario_id text,
                     nome text,
                     emoji text,
-                    tipo text
+                    tipo text,
+                    ativa boolean default 1
                 )
                 """
             )
@@ -47,19 +48,25 @@ def engine():
                 """
                 create table lancamentos (
                     id integer primary key,
-                    usuario_id integer,
+                    usuario_id text,
                     categoria_id integer,
                     valor numeric,
                     descricao text,
-                    data date
+                    data date,
+                    deletado_em timestamp
                 )
                 """
             )
         )
 
         conn.execute(
-            text("insert into categorias (id, usuario_id, nome, emoji, tipo) values "
-                 "(1, :u, 'Alimentação', '🍔', 'despesa'), (2, :u, 'Transporte', '🚌', 'despesa')"),
+            text(
+                "insert into categorias (id, usuario_id, nome, emoji, tipo, ativa) values "
+                "(1, :u, 'Alimentação', '🍔', 'despesa', 1), "
+                "(2, :u, 'Transporte', '🚌', 'despesa', 1), "
+                "(3, null, 'Saúde', '💊', 'despesa', 1), "
+                "(4, :u, 'Categoria Inativa', '🚫', 'despesa', 0)"
+            ),
             {"u": USUARIO_ID},
         )
 
@@ -69,35 +76,52 @@ def engine():
         mes_anterior = (inicio_mes - dt.timedelta(days=1)).replace(day=15)
 
         lancamentos = [
-            # (categoria_id, valor, descricao, data)
-            (1, 50.00, "mercado", inicio_mes),
-            (1, 30.00, "ifood", inicio_mes + dt.timedelta(days=1)),
-            (2, 20.00, "uber", inicio_mes + dt.timedelta(days=2)),
-            (1, 100.00, "mercado mes passado", mes_anterior),
+            # (categoria_id, valor, descricao, data, deletado)
+            (1, 50.00, "mercado", inicio_mes, False),
+            (1, 30.00, "ifood", inicio_mes + dt.timedelta(days=1), False),
+            (2, 20.00, "uber", inicio_mes + dt.timedelta(days=2), False),
+            (1, 100.00, "mercado mes passado", mes_anterior, False),
+            (1, 999.00, "lancamento desfeito", inicio_mes, True),
         ]
-        for cat_id, valor, desc, data in lancamentos:
+        for cat_id, valor, desc, data, deletado in lancamentos:
             conn.execute(
                 text(
-                    "insert into lancamentos (usuario_id, categoria_id, valor, descricao, data) "
-                    "values (:u, :c, :v, :d, :dt)"
+                    "insert into lancamentos (usuario_id, categoria_id, valor, descricao, data, deletado_em) "
+                    "values (:u, :c, :v, :d, :dt, :del)"
                 ),
-                {"u": USUARIO_ID, "c": cat_id, "v": valor, "d": desc, "dt": data.isoformat()},
+                {
+                    "u": USUARIO_ID,
+                    "c": cat_id,
+                    "v": valor,
+                    "d": desc,
+                    "dt": data.isoformat(),
+                    "del": "2026-01-01T00:00:00" if deletado else None,
+                },
             )
     return eng
 
 
 def test_get_categorias(engine):
     df = get_categorias(engine, USUARIO_ID)
-    assert set(df["nome"]) == {"Alimentação", "Transporte"}
+    # inclui categoria global (usuario_id null), exclui a inativa
+    assert set(df["nome"]) == {"Alimentação", "Transporte", "Saúde"}
 
 
 def test_get_lancamentos_periodo(engine):
     hoje = dt.date.today()
     inicio_mes = hoje.replace(day=1)
     df = get_lancamentos(engine, USUARIO_ID, inicio_mes, hoje)
-    # os 3 lançamentos do mês atual, não o do mês passado
+    # os 3 lançamentos do mês atual, não o do mês passado nem o desfeito (soft-deleted)
     assert len(df) == 3
     assert set(df["categoria"]) == {"Alimentação", "Transporte"}
+
+
+def test_get_lancamentos_ignora_soft_deleted(engine):
+    hoje = dt.date.today()
+    inicio_mes = hoje.replace(day=1)
+    df = get_lancamentos(engine, USUARIO_ID, inicio_mes, hoje)
+    assert 999.00 not in df["valor"].values
+    assert "lancamento desfeito" not in df["descricao"].values
 
 
 def test_get_lancamentos_filtra_categoria(engine):

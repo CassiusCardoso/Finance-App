@@ -24,14 +24,18 @@ from app.bot.handlers import (
     cmd_editar,
     cmd_exportar,
     cmd_orcamento,
+    cmd_recorrencia,
+    cmd_recorrencias,
+    cmd_removerrecorrencia,
     cmd_resumo,
     on_audio,
     on_callback_confirmacao,
     on_texto,
 )
 from app.config import settings
+from app.core.recorrencia import gerar_lancamentos_do_mes
 from app.core.stt import get_stt_backend
-from app.db.repo import carregar_aliases, get_or_create_usuario
+from app.db.repo import carregar_aliases, get_or_create_usuario, listar_recorrencias_ativas
 from app.db.session import nova_sessao
 from app.reports.resumo_semanal import resumo_semanal
 
@@ -95,6 +99,9 @@ async def lifespan(app: FastAPI):
         ptb_app.add_handler(CommandHandler("editar", cmd_editar))
         ptb_app.add_handler(CommandHandler("categorias", cmd_categorias))
         ptb_app.add_handler(CommandHandler("orcamento", cmd_orcamento))
+        ptb_app.add_handler(CommandHandler("recorrencia", cmd_recorrencia))
+        ptb_app.add_handler(CommandHandler("recorrencias", cmd_recorrencias))
+        ptb_app.add_handler(CommandHandler("removerrecorrencia", cmd_removerrecorrencia))
         ptb_app.add_handler(CommandHandler("exportar", cmd_exportar))
         ptb_app.add_handler(CallbackQueryHandler(on_callback_confirmacao))
         ptb_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_texto))
@@ -201,6 +208,66 @@ async def job_resumo_semanal(x_job_token: str | None = Header(default=None)) -> 
     return {
         "ok": True,
         "resumo": {**resultado, "total_atual": str(resultado["total_atual"]), "total_anterior": str(resultado["total_anterior"])},
+    }
+
+
+@app.post("/jobs/recorrencias-diario")
+async def job_recorrencias_diario(x_job_token: str | None = Header(default=None)) -> dict:
+    """Job disparado por cron (.github/workflows/recorrencias.yml), rodando
+    TODO DIA: lança automaticamente as recorrências (aluguel, assinaturas)
+    cujo dia_do_mes (ajustado ao mês) cai em hoje, evitando duplicar caso já
+    tenha sido lançado nesse mês (idempotência via listar_lancamentos).
+    Protegido por comparação com Settings.JOB_TOKEN.
+    """
+    if not settings.JOB_TOKEN or x_job_token != settings.JOB_TOKEN:
+        raise HTTPException(status_code=401, detail="token inválido")
+
+    from datetime import date
+
+    from app.core.schemas import Origem
+    from app.db.repo import listar_lancamentos, salvar_lancamento
+
+    lancados: list = []
+
+    if settings.DATABASE_URL and _usuario_id is not None:
+        hoje = date.today()
+        sessao = nova_sessao()
+        try:
+            recorrencias = await listar_recorrencias_ativas(sessao, _usuario_id)
+            gerados = gerar_lancamentos_do_mes(recorrencias, hoje)
+            gerados_hoje = [lanc for lanc in gerados if lanc.data == hoje]
+
+            if gerados_hoje:
+                todos = await listar_lancamentos(sessao, _usuario_id)
+                ja_lancados_no_mes = {
+                    lanc["categoria"]
+                    for lanc in todos
+                    if lanc.get("deletado_em") is None
+                    and lanc.get("origem") in (Origem.RECORRENCIA, Origem.RECORRENCIA.value)
+                    and lanc["data"].year == hoje.year
+                    and lanc["data"].month == hoje.month
+                }
+                for lancamento in gerados_hoje:
+                    if lancamento.categoria in ja_lancados_no_mes:
+                        continue
+                    await salvar_lancamento(sessao, _usuario_id, lancamento)
+                    lancados.append(lancamento)
+        finally:
+            await sessao.close()
+
+    if lancados and _ptb_app is not None and settings.allowed_chat_ids:
+        for lancamento in lancados:
+            texto = f"💡 Lançamento automático: {lancamento.categoria} R$ {lancamento.valor:.2f}"
+            if lancamento.descricao:
+                texto += f" ({lancamento.descricao})"
+            for chat_id in settings.allowed_chat_ids:
+                await _ptb_app.bot.send_message(chat_id=chat_id, text=texto)
+
+    return {
+        "ok": True,
+        "lancados": [
+            {"categoria": l.categoria, "valor": str(l.valor)} for l in lancados
+        ],
     }
 
 

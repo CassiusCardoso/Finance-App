@@ -2,6 +2,15 @@
 -- 03_seed_aliases.sql — aliases de categoria
 -- Rode DEPOIS de 02_seed_categorias.sql (mesmo usuario_id).
 --
+-- >>> ATENÇÃO ACENTOS: assim como em 02_seed_categorias.sql, colar
+-- >>> este SQL no editor do Supabase já perdeu acentos silenciosamente
+-- >>> (ex.: "farmácia" virou "farmacia"). Depois de rodar este seed,
+-- >>> CONFIRA com a query abaixo:
+-- >>>   select alias, encode(alias::bytea, 'hex') from categoria_aliases ca
+-- >>>     join categorias c on c.id = ca.categoria_id where c.usuario_id = '<uuid>';
+-- >>> Se algum alias acentuado (ex.: 'ônibus', 'farmácia', 'água')
+-- >>> não aparecer, veja supabase_sql/07_fix_categoria_acentos.sql.
+--
 -- Cobre todos os aliases exercitados em tests/test_parser.py
 -- (mercado, uber, ifood, farmacia, netflix, spotify, etc.) para que
 -- o parser determinístico reconheça exatamente as mesmas frases dos testes.

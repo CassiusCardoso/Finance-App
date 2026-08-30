@@ -32,6 +32,11 @@ Supabase e para scripts operacionais que não fazem sentido como migration
    comentado para quando a v4 (dashboard) for implementada: cria um usuário
    Postgres somente leitura (`metabase_ro`) para o Metabase, conforme
    `docs/FERRAMENTAS.md` §10. Fica aqui só para referência futura.
+7. **`07_fix_categoria_acentos.sql`** — correção pontual: rode depois de
+   `02`/`03` **somente se** a query de verificação (ver Observações abaixo)
+   mostrar que algum nome de categoria ficou sem acento (ex.: "Alimentacao"
+   em vez de "Alimentação"). Não é parte do fluxo normal de setup — é um
+   patch idempotente para quando o paste no SQL Editor perde acentos.
 
 ## Observações
 
@@ -39,6 +44,16 @@ Supabase e para scripts operacionais que não fazem sentido como migration
   então é seguro re-rodar sem duplicar dados (exceto o RLS, que falha se a
   policy já existir com o mesmo nome — nesse caso, rode `drop policy` antes
   ou ignore o erro).
+- **Cuidado com acentos ao colar no SQL Editor do Supabase**: já aconteceu de
+  `02_seed_categorias.sql` e `03_seed_aliases.sql` perderem acentos
+  silenciosamente no copy/paste (ex.: "Alimentação" virou "Alimentacao"),
+  quebrando o match exato de categoria por nome (`app/db/repo.py::_categoria_id`
+  tem um fallback defensivo por normalização para esse caso, mas o ideal é
+  corrigir os dados). Depois de rodar `02`/`03`, confira com:
+  ```sql
+  select nome, encode(nome::bytea, 'hex') from categorias where usuario_id = '<uuid>';
+  ```
+  Se detectar perda de acento, rode `07_fix_categoria_acentos.sql`.
 - Nenhum destes scripts foi executado contra um banco real — não há projeto
   Supabase criado ainda neste momento do projeto. Validação foi apenas
   visual/sintática. Rode-os manualmente no SQL Editor quando o projeto for

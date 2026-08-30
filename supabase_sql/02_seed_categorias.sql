@@ -2,6 +2,16 @@
 -- 02_seed_categorias.sql — categorias padrão + emojis
 -- Rode DEPOIS de 01_schema.sql.
 --
+-- >>> ATENÇÃO ACENTOS: já aconteceu de colar este SQL no editor do
+-- >>> Supabase e os acentos ("ã", "ç", "ú"...) serem perdidos
+-- >>> silenciosamente (ex.: "Alimentação" virou "Alimentacao"), o que
+-- >>> quebra o match exato de categoria por nome. Depois de rodar este
+-- >>> seed, CONFIRA com a query abaixo (compare os bytes hex de "ã"/"ç"
+-- >>> etc. com o esperado em UTF-8; se vier tudo ASCII puro, os acentos
+-- >>> se perderam):
+-- >>>   select nome, encode(nome::bytea, 'hex') from categorias where usuario_id = '<uuid>';
+-- >>> Se detectar perda de acento, use supabase_sql/07_fix_categoria_acentos.sql.
+--
 -- >>> SUBSTITUA <SEU_USUARIO_UUID> pelo id real da linha em `usuarios`
 -- >>> (crie o usuário primeiro, ex.:
 -- >>>   insert into usuarios (telegram_id, nome) values (123456789, 'Cassius')

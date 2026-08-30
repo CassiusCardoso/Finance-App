@@ -91,7 +91,13 @@ def main():
     st.title("💰 Dashboard de Gastos")
 
     engine = get_engine()
-    usuario_id = st.secrets.get("app", {}).get("usuario_id", 1)
+    usuario_id = st.secrets.get("app", {}).get("usuario_id")
+    if not usuario_id:
+        st.error(
+            "usuario_id não configurado em st.secrets['app']['usuario_id']. "
+            "Use o UUID (usuarios.id) do usuário cujos dados serão exibidos."
+        )
+        st.stop()
 
     categorias_df = get_categorias(engine, usuario_id)
     opcoes_categoria = ["Todas"] + categorias_df["nome"].tolist() if not categorias_df.empty else ["Todas"]

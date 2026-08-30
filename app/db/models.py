@@ -12,6 +12,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Integer,
     Numeric,
     String,
     Text,
@@ -102,6 +103,23 @@ class Orcamento(Base):
     categoria_id: Mapped[int] = mapped_column(ForeignKey("categorias.id"), nullable=False)
     valor_limite: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
     mes_referencia: Mapped[date] = mapped_column(Date, nullable=False)
+
+
+class Recorrencia(Base):
+    __tablename__ = "recorrencias"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False
+    )
+    categoria: Mapped[str] = mapped_column(Text, nullable=False)
+    valor: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
+    dia_do_mes: Mapped[int] = mapped_column(
+        Integer, CheckConstraint("dia_do_mes >= 1 and dia_do_mes <= 31"), nullable=False
+    )
+    descricao: Mapped[str | None] = mapped_column(Text)
+    ativa: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class TelegramUpdate(Base):

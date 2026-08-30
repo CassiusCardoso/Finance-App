@@ -1,0 +1,12 @@
+name: Recorrencias diario
+on:
+  schedule:
+    - cron: '0 10 * * *'   # 7h de Brasilia
+  workflow_dispatch:
+jobs:
+  recorrencias:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsS -X POST "${{ secrets.APP_URL }}/jobs/recorrencias-diario" \
+               -H "X-Job-Token: ${{ secrets.JOB_TOKEN }}"
