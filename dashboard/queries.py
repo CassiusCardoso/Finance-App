@@ -66,6 +66,7 @@ def get_lancamentos(
 
     df = pd.read_sql(text(query), engine, params=params)
     if not df.empty:
+        df["id"] = df["id"].astype(str)
         df["data"] = pd.to_datetime(df["data"])
         df["valor"] = df["valor"].astype(float)
     return df
