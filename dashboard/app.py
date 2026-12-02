@@ -30,6 +30,7 @@ from queries import (
     evolucao_diaria,
     comparativo_mes_atual_vs_anterior,
 )
+from token_acesso import validar_token
 
 st.set_page_config(page_title="Finance App — Dashboard", page_icon="💰", layout="wide")
 
@@ -52,11 +53,11 @@ def checar_login(usuario: str, senha: str) -> bool:
     return usuario == usuario_esperado and _hash(senha) == hash_esperado
 
 
-def _autologin_valido(token_esperado: str | None, token_recebido: str | None) -> bool:
-    """True se o token vindo por query param (?token=...) bate com o
-    configurado em st.secrets. Usado pelo link que o bot manda via /dashboard,
-    para não precisar digitar usuário/senha de novo."""
-    return bool(token_esperado) and token_recebido == token_esperado
+def _autologin_valido(segredo: str | None, usuario_id: str | None, token: str | None) -> bool:
+    """True se o token vindo por query param (?token=...) é assinado, não
+    expirou e é do usuário exibido. Usado pelo link que o bot manda via
+    /dashboard, para não precisar digitar usuário/senha de novo."""
+    return bool(usuario_id) and validar_token(token, segredo) == usuario_id
 
 
 def tela_login() -> bool:
@@ -64,9 +65,9 @@ def tela_login() -> bool:
     if st.session_state.get("autenticado"):
         return True
 
-    token_esperado = st.secrets.get("auth", {}).get("auto_login_token")
-    token_recebido = st.query_params.get("token")
-    if _autologin_valido(token_esperado, token_recebido):
+    segredo = st.secrets.get("auth", {}).get("token_secret")
+    usuario_id = st.secrets.get("app", {}).get("usuario_id")
+    if _autologin_valido(segredo, usuario_id, st.query_params.get("token")):
         st.session_state["autenticado"] = True
         return True
 

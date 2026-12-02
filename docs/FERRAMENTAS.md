@@ -571,6 +571,8 @@ Para o assistente de código consultar e migrar o banco direto, durante o desenv
 | `ANTHROPIC_API_KEY` | console.anthropic.com | env var do host |
 | `SENTRY_DSN` | sentry.io | env var do host |
 | `JOB_TOKEN` | você gera | host + GitHub Secrets |
+| `DASHBOARD_URL` | URL do app no Streamlit | env var do host |
+| `DASHBOARD_TOKEN_SECRET` | `secrets.token_urlsafe(32)` | env var do host + secrets do Streamlit (`[auth] token_secret`) |
 | `TZ` | `America/Sao_Paulo` | env var do host |
 
 **Regras**

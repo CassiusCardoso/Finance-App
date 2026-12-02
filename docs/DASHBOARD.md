@@ -53,6 +53,29 @@ Em `secrets.toml` → `[app] usuario_id`, use o **UUID** da linha em
 `usuarios.id` (não o `telegram_id`) — veja
 `dashboard/.streamlit/secrets.toml.example`.
 
+## Link de acesso pelo bot (`/dashboard`)
+
+1. O bot gera um token assinado (HMAC-SHA256) com o `usuario_id` e validade de
+   **15 minutos**: `DASHBOARD_URL?token=usuario_id.expira.assinatura`.
+2. O dashboard (`token_acesso.py`) só aceita token com assinatura válida, não
+   expirado e do mesmo `[app] usuario_id`. Fora disso, mostra a tela de login.
+3. Depois de autenticada, a sessão aberta no navegador continua válida até
+   fechar ou clicar em "Sair".
+
+Configuração (mesmo segredo nos dois lados):
+
+| Onde | Chave |
+|---|---|
+| Bot (Render) | `DASHBOARD_URL` e `DASHBOARD_TOKEN_SECRET` |
+| Dashboard (secrets do Streamlit) | `[auth] token_secret` |
+
+Gere o segredo com
+`python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+Sem o segredo, o bot manda só a URL e o acesso é por usuário e senha.
+
+As antigas `DASHBOARD_AUTO_LOGIN_TOKEN` e `[auth] auto_login_token` não são mais
+usadas: apague as duas.
+
 ## Aviso de segurança
 
 **Nunca deixe o dashboard publicado sem autenticação.** Mesmo usando um

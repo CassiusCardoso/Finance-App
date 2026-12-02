@@ -3,21 +3,27 @@ inline de confirmação — ARQUITETURA.md §7.
 """
 from __future__ import annotations
 
+import asyncio
 import io
 import logging
+import tempfile
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from pathlib import Path
 
 from telegram import Update
 from telegram.error import BadRequest
 from telegram.ext import ContextTypes
 
 from app.bot.keyboards import CB_CANCELAR, CB_CONFIRMAR, CB_EDITAR, teclado_confirmacao
+from app.core.cupom import parse_cupom, tem_valor_monetario
 from app.core.llm import parse_com_llm
 from app.core.multi_parser import parse_multiplos
+from app.core.ocr import OcrIndisponivelError, extrair_texto_cupom
 from app.core.orcamento import verificar_alertas, definir_orcamento
 from app.core.parser import parse_mensagem
 from app.core.schemas import Lancamento, TipoLancamento
+from app.core.token_dashboard import VALIDADE_SEGUNDOS, gerar_token
 from app.config import settings
 from app.db.repo import (
     criar_recorrencia,
@@ -35,12 +41,26 @@ from app.reports.resumo import resumo_por_categoria
 
 logger = logging.getLogger(__name__)
 
+MSG_OCR_INDISPONIVEL = (
+    "Leitura de cupom indisponível no momento. Mande o gasto por texto ou áudio."
+)
+MSG_CUPOM_ILEGIVEL = (
+    "Não consegui ler o cupom. Tire outra foto, de frente e com boa luz, "
+    "ou mande por texto, ex.: 'gastei 50 no mercado'."
+)
+MSG_CUPOM_SEM_LANCAMENTO = (
+    "Li o cupom, mas não identifiquei o lançamento. "
+    "Mande por texto, ex.: 'gastei 50 no mercado'."
+)
+
 
 def _monta_mensagem_confirmacao(
-    lancamentos: list[Lancamento], texto_transcrito: str | None = None
+    lancamentos: list[Lancamento],
+    texto_transcrito: str | None = None,
+    cupom: bool = False,
 ) -> str:
     """Monta o texto de preview antes da confirmação, suportando 1 ou N
-    lançamentos e, quando a origem for áudio, prefixando a transcrição."""
+    lançamentos e prefixando a origem (transcrição de áudio ou cupom)."""
 
     def _linha(lancamento: Lancamento) -> str:
         tipo_label = "Despesa" if lancamento.tipo == TipoLancamento.DESPESA else "Receita"
@@ -55,6 +75,8 @@ def _monta_mensagem_confirmacao(
     partes: list[str] = []
     if texto_transcrito:
         partes.append(f'🎙️ Transcrição: "{texto_transcrito}"')
+    if cupom:
+        partes.append("🧾 Cupom lido")
 
     if len(lancamentos) == 1:
         partes.append(f"Confirma? {_linha(lancamentos[0])}")
@@ -66,37 +88,71 @@ def _monta_mensagem_confirmacao(
     return "\n".join(partes)
 
 
+def _texto_log(texto: str, cupom: bool) -> str:
+    """O texto do cupom pode conter dados pessoais (CPF): não vai para o log."""
+    return "<cupom>" if cupom else texto
+
+
+async def _interpretar(
+    context: ContextTypes.DEFAULT_TYPE, texto: str, cupom: bool
+) -> tuple[list[Lancamento], bool]:
+    """Parser determinístico com fallback LLM. Retorna os lançamentos e se
+    vieram do parser de múltiplos."""
+    aliases = context.bot_data.get("aliases", {})
+
+    # Cupom não passa pelo parser de frases: tem vários números e vírgulas.
+    if not cupom:
+        multiplos = parse_multiplos(texto, aliases)
+        if multiplos is not None:
+            return multiplos, True
+
+    lancamento = (parse_cupom if cupom else parse_mensagem)(texto, aliases)
+    if lancamento is None:
+        lancamento = await _fallback_llm(context, texto, cupom)
+    return ([lancamento] if lancamento is not None else []), False
+
+
+async def _fallback_llm(
+    context: ContextTypes.DEFAULT_TYPE, texto: str, cupom: bool
+) -> Lancamento | None:
+    llm_client = context.bot_data.get("llm_client")
+    categorias = sorted(set(context.bot_data.get("aliases", {}).values()))
+    if llm_client is None or not categorias:
+        return None
+
+    logger.info("parser: falhou, tentando fallback LLM | texto=%r", _texto_log(texto, cupom))
+    instrucao = (
+        "Texto de cupom fiscal lido por OCR. Registre uma única despesa "
+        "com o valor total pago e o nome do estabelecimento como descrição. "
+        f"Se não houver data no cupom, use {date.today().isoformat()}.\n\n"
+        if cupom
+        else ""
+    )
+    try:
+        return await parse_com_llm(texto, categorias, llm_client, instrucao=instrucao)
+    except Exception:
+        logger.exception("fallback LLM: falhou")
+        return None
+
+
 async def _processar_texto_lancamento(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
     texto: str,
     *,
     texto_transcrito: str | None = None,
+    cupom: bool = False,
 ) -> None:
-    """Núcleo compartilhado por mensagem de texto e áudio transcrito:
-    parser multi -> parser único -> fallback LLM -> confirmação com botões."""
-    aliases = context.bot_data.get("aliases", {})
-    llm_client = context.bot_data.get("llm_client")
-    categorias = sorted(set(aliases.values())) if aliases else []
-
-    lancamentos = parse_multiplos(texto, aliases)
-    origem_multi = lancamentos is not None
-
-    if lancamentos is None:
-        lancamento = parse_mensagem(texto, aliases)
-        if lancamento is None and llm_client is not None and categorias:
-            logger.info("parser: falhou, tentando fallback LLM | texto=%r", texto)
-            try:
-                lancamento = await parse_com_llm(texto, categorias, llm_client)
-            except Exception:
-                logger.exception("fallback LLM: falhou")
-                lancamento = None
-        lancamentos = [lancamento] if lancamento is not None else []
+    """Núcleo compartilhado por texto, áudio transcrito e cupom lido:
+    parser -> fallback LLM -> confirmação com botões."""
+    lancamentos, origem_multi = await _interpretar(context, texto, cupom)
 
     if not lancamentos:
-        logger.warning("parser: não entendeu a mensagem | texto=%r", texto)
+        logger.warning("parser: não entendeu a mensagem | texto=%r", _texto_log(texto, cupom))
         await update.effective_message.reply_text(
-            "Não entendi. Tente reformular, ex.: 'gastei 50 no mercado'."
+            MSG_CUPOM_SEM_LANCAMENTO
+            if cupom
+            else "Não entendi. Tente reformular, ex.: 'gastei 50 no mercado'."
         )
         return
 
@@ -112,7 +168,7 @@ async def _processar_texto_lancamento(
 
     context.user_data["lancamento_pendente"] = lancamentos
     await update.effective_message.reply_text(
-        _monta_mensagem_confirmacao(lancamentos, texto_transcrito),
+        _monta_mensagem_confirmacao(lancamentos, texto_transcrito, cupom),
         reply_markup=teclado_confirmacao(),
     )
 
@@ -128,9 +184,6 @@ async def on_texto(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 async def on_audio(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Mensagem de voz/áudio: baixa o arquivo, transcreve (Groq ou local) e
     segue o mesmo fluxo de texto (parser -> LLM -> confirmação)."""
-    import tempfile
-    from pathlib import Path
-
     mensagem = update.message
     voz = mensagem.voice or mensagem.audio if mensagem else None
     if voz is None:
@@ -149,8 +202,6 @@ async def on_audio(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         caminho = str(Path(tmp) / "audio.ogg")
         await arquivo.download_to_drive(caminho)
         try:
-            import asyncio
-
             texto = await asyncio.to_thread(stt_backend, caminho, stt_client)
         except Exception:
             await mensagem.reply_text(
@@ -163,6 +214,40 @@ async def on_audio(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         return
 
     await _processar_texto_lancamento(update, context, texto, texto_transcrito=texto)
+
+
+async def on_foto(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Foto de cupom fiscal (ou imagem enviada como arquivo): baixa, roda o OCR
+    e segue o mesmo fluxo de confirmação."""
+    mensagem = update.message
+    if mensagem is None:
+        return
+    # `photo` vem em vários tamanhos, do menor para o maior.
+    imagem = mensagem.photo[-1] if mensagem.photo else mensagem.document
+    if imagem is None:
+        return
+
+    try:
+        arquivo = await context.bot.get_file(imagem.file_id)
+        with tempfile.TemporaryDirectory() as tmp:
+            caminho = str(Path(tmp) / "cupom")
+            await arquivo.download_to_drive(caminho)
+            texto = await asyncio.to_thread(extrair_texto_cupom, caminho)
+    except OcrIndisponivelError:
+        logger.exception("ocr: indisponível")
+        await mensagem.reply_text(MSG_OCR_INDISPONIVEL)
+        return
+    except Exception:
+        logger.exception("ocr: falhou ao ler o cupom")
+        await mensagem.reply_text(MSG_CUPOM_ILEGIVEL)
+        return
+
+    # Sem nenhum valor legível, não chama o LLM (ele inventaria um).
+    if not tem_valor_monetario(texto):
+        await mensagem.reply_text(MSG_CUPOM_ILEGIVEL)
+        return
+
+    await _processar_texto_lancamento(update, context, texto, cupom=True)
 
 
 async def cmd_resumo(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -268,7 +353,8 @@ async def cmd_categorias(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
 
 async def cmd_dashboard(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    """/dashboard — manda o link do dashboard web, com autologin se configurado."""
+    """/dashboard — manda o link do dashboard web, com autologin temporário
+    se DASHBOARD_TOKEN_SECRET estiver configurado."""
     if not settings.DASHBOARD_URL:
         await update.message.reply_text(
             "Dashboard ainda não configurado (falta DASHBOARD_URL)."
@@ -276,11 +362,14 @@ async def cmd_dashboard(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         return
 
     url = settings.DASHBOARD_URL
-    if settings.DASHBOARD_AUTO_LOGIN_TOKEN:
+    aviso = ""
+    usuario_id = context.bot_data.get("usuario_id")
+    if settings.DASHBOARD_TOKEN_SECRET and usuario_id:
         separador = "&" if "?" in url else "?"
-        url = f"{url}{separador}token={settings.DASHBOARD_AUTO_LOGIN_TOKEN}"
+        url += f"{separador}token={gerar_token(usuario_id, settings.DASHBOARD_TOKEN_SECRET)}"
+        aviso = f"\nO link expira em {VALIDADE_SEGUNDOS // 60} minutos."
 
-    await update.message.reply_text(f"📊 Seu dashboard: {url}")
+    await update.message.reply_text(f"📊 Seu dashboard: {url}{aviso}")
 
 
 async def cmd_orcamento(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -521,5 +610,6 @@ __all__ = [
     "on_callback_confirmacao",
     "on_texto",
     "on_audio",
+    "on_foto",
     "teclado_confirmacao",
 ]

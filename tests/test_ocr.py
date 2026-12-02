@@ -38,11 +38,14 @@ def test_extrai_texto_cupom_com_sucesso(monkeypatch, tmp_path):
     imagem = tmp_path / "cupom.png"
     imagem.write_bytes(b"fake-image-bytes")
 
-    _mock_pytesseract_pillow(monkeypatch, image_to_string_return="MERCADO XYZ\nTOTAL R$ 45,90")
+    mod = _mock_pytesseract_pillow(
+        monkeypatch, image_to_string_return="MERCADO XYZ\nTOTAL R$ 45,90"
+    )
 
     texto = extrair_texto_cupom(str(imagem))
 
     assert texto == "MERCADO XYZ\nTOTAL R$ 45,90"
+    assert mod.image_to_string.call_args.kwargs["lang"] == "por"
 
 
 def test_extrai_texto_cupom_arquivo_inexistente():

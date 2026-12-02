@@ -31,6 +31,7 @@ from app.bot.handlers import (
     cmd_resumo,
     on_audio,
     on_callback_confirmacao,
+    on_foto,
     on_texto,
 )
 from app.config import settings
@@ -89,25 +90,30 @@ def _build_stt_client():
     return None
 
 
+def registrar_handlers(ptb_app: Application) -> None:
+    ptb_app.add_handler(CommandHandler("resumo", cmd_resumo))
+    ptb_app.add_handler(CommandHandler("desfazer", cmd_desfazer))
+    ptb_app.add_handler(CommandHandler("editar", cmd_editar))
+    ptb_app.add_handler(CommandHandler("categorias", cmd_categorias))
+    ptb_app.add_handler(CommandHandler("dashboard", cmd_dashboard))
+    ptb_app.add_handler(CommandHandler("orcamento", cmd_orcamento))
+    ptb_app.add_handler(CommandHandler("recorrencia", cmd_recorrencia))
+    ptb_app.add_handler(CommandHandler("recorrencias", cmd_recorrencias))
+    ptb_app.add_handler(CommandHandler("removerrecorrencia", cmd_removerrecorrencia))
+    ptb_app.add_handler(CommandHandler("exportar", cmd_exportar))
+    ptb_app.add_handler(CallbackQueryHandler(on_callback_confirmacao))
+    ptb_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_texto))
+    ptb_app.add_handler(MessageHandler(filters.VOICE | filters.AUDIO, on_audio))
+    ptb_app.add_handler(MessageHandler(filters.PHOTO | filters.Document.IMAGE, on_foto))
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global _ptb_app, _usuario_id
 
     if settings.TELEGRAM_BOT_TOKEN:
         ptb_app = Application.builder().token(settings.TELEGRAM_BOT_TOKEN).build()
-        ptb_app.add_handler(CommandHandler("resumo", cmd_resumo))
-        ptb_app.add_handler(CommandHandler("desfazer", cmd_desfazer))
-        ptb_app.add_handler(CommandHandler("editar", cmd_editar))
-        ptb_app.add_handler(CommandHandler("categorias", cmd_categorias))
-        ptb_app.add_handler(CommandHandler("dashboard", cmd_dashboard))
-        ptb_app.add_handler(CommandHandler("orcamento", cmd_orcamento))
-        ptb_app.add_handler(CommandHandler("recorrencia", cmd_recorrencia))
-        ptb_app.add_handler(CommandHandler("recorrencias", cmd_recorrencias))
-        ptb_app.add_handler(CommandHandler("removerrecorrencia", cmd_removerrecorrencia))
-        ptb_app.add_handler(CommandHandler("exportar", cmd_exportar))
-        ptb_app.add_handler(CallbackQueryHandler(on_callback_confirmacao))
-        ptb_app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_texto))
-        ptb_app.add_handler(MessageHandler(filters.VOICE | filters.AUDIO, on_audio))
+        registrar_handlers(ptb_app)
 
         await ptb_app.initialize()
 
