@@ -1,0 +1,90 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+      color: #ffffff;
+    }
+    #fim-chao {
+      position: absolute;
+      inset: 0;
+      background: #7b6cd9;
+    }
+    #fim-marca {
+      position: absolute;
+      left: 150px;
+      top: 230px;
+      font-weight: 900;
+      font-size: 210px;
+      line-height: 220px;
+      letter-spacing: -0.045em;
+      white-space: nowrap;
+    }
+    #fim-marca span {
+      display: inline-block;
+    }
+    #fim-linha {
+      position: absolute;
+      left: 160px;
+      top: 490px;
+      font-weight: 700;
+      font-size: 60px;
+      letter-spacing: -0.02em;
+    }
+    .fim-info {
+      position: absolute;
+      left: 160px;
+      font-weight: 600;
+      font-size: 38px;
+      opacity: 0.92;
+    }
+    #fim-git {
+      position: absolute;
+      left: 160px;
+      top: 820px;
+      font-weight: 800;
+      font-size: 46px;
+      color: #141414;
+      background: #ffffff;
+      padding: 10px 26px;
+      border-radius: 10px;
+    }
+    #fim-obs {
+      position: absolute;
+      left: 160px;
+      top: 960px;
+      font-size: 28px;
+      opacity: 0.65;
+    }
+  </style>
+
+  <div id="root" data-composition-id="fim" data-width="1920" data-height="1080">
+    <div id="fim-chao"></div>
+    <div id="fim-marca"><span>F</span><span>i</span><span>n</span><span>a</span><span>n</span><span>c</span><span>e</span><span>-</span><span>A</span><span>p</span><span>p</span></div>
+    <div id="fim-linha">Assistente financeira com IA no Telegram</div>
+    <div class="fim-info" id="fim-stack" style="top: 620px">Python · FastAPI · PostgreSQL · Claude · Whisper · OCR · Docker</div>
+    <div class="fim-info" id="fim-testes" style="top: 680px">213 testes automatizados · TDD · CI no GitHub Actions</div>
+    <div id="fim-git">github.com/CassiusCardoso/Finance-App</div>
+    <div id="fim-obs">Valores ilustrativos</div>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // íris a partir da métrica "Variação" (onde a câmera parou na cena anterior)
+      tl.fromTo("#fim-chao",
+        { clipPath: "circle(0px at 1430px 610px)" },
+        { clipPath: "circle(2300px at 1430px 610px)", duration: 0.5, ease: "power3.in" }, 0);
+      tl.fromTo("#fim-marca span",
+        { opacity: 0.0, y: 60, filter: "blur(8px)" },
+        { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, stagger: 0.05, ease: "expo.out" }, 0.5);
+      tl.fromTo("#fim-linha", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power2.out" }, 1.25);
+      tl.fromTo(["#fim-stack", "#fim-testes"], { opacity: 0 }, { opacity: 0.92, duration: 0.2, stagger: 0.2, ease: "none" }, 1.7);
+      tl.fromTo("#fim-git", { clipPath: "inset(0 100% 0 0 round 10px)" }, { clipPath: "inset(0 0% 0 0 round 10px)", duration: 0.5, ease: "expo.out" }, 2.3);
+      tl.fromTo("#fim-obs", { opacity: 0 }, { opacity: 0.65, duration: 0.3, ease: "none" }, 2.6);
+      window.__timelines["fim"] = tl;
+    })();
+  </script>
+</template>

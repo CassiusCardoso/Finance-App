@@ -1,0 +1,43 @@
+<template>
+  <style>
+    @font-face { font-family: "Noto Color Emoji"; src: url("assets/fonts/noto-emoji.woff2") format("woff2"); }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #f2f1ec; font-family: "Inter", "Noto Color Emoji", sans-serif; color: #141414; }
+    #al-cena { position: absolute; inset: 0; }
+    #al-verm { position: absolute; inset: 0; background: #e5484d; }
+    #al-rot { position: absolute; left: 160px; top: 200px; font-weight: 800; font-size: 56px; }
+    #al-pct { position: absolute; left: 1360px; top: 150px; width: 440px; text-align: right; font-weight: 900; font-size: 150px; letter-spacing: -0.05em; }
+    #al-trilho { position: absolute; left: 160px; top: 360px; width: 1400px; height: 80px; border-radius: 40px; background: rgba(20,20,20,0.12); }
+    #al-barra { position: absolute; left: 160px; top: 360px; width: 1456px; height: 80px; border-radius: 40px; background: #141414; transform-origin: 0% 50%; }
+    #al-limite { position: absolute; left: 1556px; top: 330px; width: 8px; height: 140px; background: #141414; }
+    #al-msg { position: absolute; left: 160px; top: 560px; padding: 30px 40px; border-radius: 24px; background: #ffffff; color: #141414; font-weight: 800; font-size: 64px; white-space: nowrap; box-shadow: 0 24px 60px rgba(0,0,0,0.25); }
+  </style>
+  <div id="root" data-composition-id="alerta" data-width="1920" data-height="1080">
+    <div id="al-cena">
+      <div id="al-verm"></div>
+      <div id="al-rot">Alimentação · orçamento do mês</div>
+      <div id="al-pct">80%</div>
+      <div id="al-trilho"></div>
+      <div id="al-barra"></div>
+      <div id="al-limite"></div>
+      <div id="al-msg">🚨 Alimentação: 104% do orçamento</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const pct = document.querySelector("#al-pct");
+      const n = { v: 80 };
+      // barra vai de 80% a 104% (1456px = 104% de 1400px)
+      tl.fromTo("#al-barra", { scaleX: 80 / 104 }, { scaleX: 1, duration: 0.75, ease: "power2.in" }, 0.05);
+      tl.fromTo(n, { v: 80 }, { v: 104, duration: 0.75, ease: "power2.in", onUpdate: () => { pct.textContent = Math.round(n.v) + "%"; } }, 0.05);
+      // estoura: a tela inteira vira vermelho
+      tl.fromTo("#al-verm", { clipPath: "circle(0px at 1560px 400px)" }, { clipPath: "circle(2200px at 1560px 400px)", duration: 0.35, ease: "power3.out" }, 0.8);
+      tl.to(["#al-rot", "#al-pct"], { color: "#ffffff", duration: 0.1 }, 0.8);
+      tl.to(["#al-barra", "#al-limite"], { backgroundColor: "#ffffff", duration: 0.1 }, 0.8);
+      tl.to("#al-trilho", { backgroundColor: "rgba(255,255,255,0.25)", duration: 0.1 }, 0.8);
+      tl.fromTo("#al-cena", { x: 0 }, { x: 16, duration: 0.04, yoyo: true, repeat: 5, ease: "none" }, 0.8);
+      tl.fromTo("#al-msg", { opacity: 0, y: 80, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "back.out(1.7)" }, 1.35);
+      window.__timelines["alerta"] = tl;
+    })();
+  </script>
+</template>

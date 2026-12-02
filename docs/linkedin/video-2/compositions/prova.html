@@ -1,0 +1,51 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #141414; font-family: "Inter", sans-serif; color: #ffffff; }
+    #pv-term { position: absolute; left: 100px; top: 120px; width: 860px; height: 760px; border-radius: 22px; background: #0b0b0d; border: 2px solid #2b2b30; padding: 70px 36px 30px; font-family: "JetBrains Mono", monospace; font-size: 30px; line-height: 50px; white-space: pre; overflow: hidden; }
+    #pv-term .bar { position: absolute; left: 0; top: 0; width: 860px; height: 46px; background: #1c1c1f; }
+    #pv-term .bar i { position: absolute; top: 15px; width: 16px; height: 16px; border-radius: 50%; background: #3b3b42; }
+    .pv-l { opacity: 0; }
+    .pv-c { color: #b7acff; }
+    .pv-ok { color: #00b894; font-weight: 700; }
+    .pv-dots { color: #00b894; }
+    #pv-num { position: absolute; left: 1060px; top: 130px; font-weight: 900; font-size: 300px; line-height: 300px; letter-spacing: -0.06em; color: #ffffff; }
+    #pv-testes { position: absolute; left: 1074px; top: 440px; font-weight: 800; font-size: 72px; color: #b7acff; }
+    .pv-tag { position: absolute; left: 1070px; padding: 12px 28px; border-radius: 14px; background: #ffffff; color: #141414; font-weight: 900; font-size: 46px; white-space: nowrap; }
+  </style>
+  <div id="root" data-composition-id="prova" data-width="1920" data-height="1080">
+    <div id="pv-term"><div class="bar"><i style="left:20px"></i><i style="left:46px"></i><i style="left:72px"></i></div><div class="pv-l" id="pv-1"><span class="pv-c">$</span> uv run pytest</div><div class="pv-l pv-dots" id="pv-2">............................</div><div class="pv-l pv-ok" id="pv-3">199 passed</div><div class="pv-l" id="pv-4"><span class="pv-c">$</span> cd dashboard &amp;&amp; pytest</div><div class="pv-l pv-dots" id="pv-5">..............</div><div class="pv-l pv-ok" id="pv-6">14 passed</div><div class="pv-l" id="pv-7"> </div><div class="pv-l" id="pv-8"><span class="pv-c">$</span> docker build -t finance-app .</div><div class="pv-l pv-ok" id="pv-9">imagem pronta</div></div>
+    <div id="pv-num">0</div>
+    <div id="pv-testes">testes</div>
+    <div class="pv-tag" id="pv-t1" style="top: 590px">TDD</div>
+    <div class="pv-tag" id="pv-t2" style="top: 690px">GitHub Actions · CI</div>
+    <div class="pv-tag" id="pv-t3" style="top: 790px; background: #7b6cd9; color: #ffffff">Docker · deploy no Render</div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#pv-term", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 0.0);
+      tl.set("#pv-1", { opacity: 1 }, 0.15);
+      tl.set("#pv-2", { opacity: 1 }, 0.35);
+      tl.fromTo("#pv-2", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.6, ease: "none" }, 0.35);
+      tl.set("#pv-3", { opacity: 1 }, 0.95);
+      tl.set("#pv-4", { opacity: 1 }, 1.05);
+      tl.set("#pv-5", { opacity: 1 }, 1.15);
+      tl.fromTo("#pv-5", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.25, ease: "none" }, 1.15);
+      tl.set("#pv-6", { opacity: 1 }, 1.4);
+      // 213 conta junto com "duzentos e treze"
+      const num = document.querySelector("#pv-num");
+      const n = { v: 0 };
+      tl.fromTo(n, { v: 0 }, { v: 213, duration: 0.7, ease: "expo.out", onUpdate: () => { num.textContent = Math.round(n.v); } }, 1.37);
+      tl.fromTo("#pv-num", { scale: 0.8, transformOrigin: "0% 50%" }, { scale: 1, duration: 0.5, ease: "expo.out" }, 1.37);
+      tl.fromTo("#pv-testes", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.3, ease: "expo.out" }, 2.49);
+      tl.fromTo("#pv-t1", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.35, ease: "expo.out" }, 3.77);
+      tl.fromTo("#pv-t2", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.35, ease: "expo.out" }, 4.65);
+      tl.set("#pv-7", { opacity: 1 }, 6.1);
+      tl.set("#pv-8", { opacity: 1 }, 6.15);
+      tl.fromTo("#pv-8", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.4, ease: "none" }, 6.15);
+      tl.fromTo("#pv-t3", { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.35, ease: "expo.out" }, 6.41);
+      tl.set("#pv-9", { opacity: 1 }, 7.1);
+      window.__timelines["prova"] = tl;
+    })();
+  </script>
+</template>

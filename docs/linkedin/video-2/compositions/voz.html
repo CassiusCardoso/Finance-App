@@ -1,0 +1,53 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #141414; font-family: "Inter", sans-serif; color: #ffffff; }
+    .vz-col { position: absolute; top: 0; width: 960px; height: 1080px; }
+    #vz-esq { left: 0; }
+    #vz-dir { left: 960px; background: #1f1d2b; }
+    .vz-tit { position: absolute; left: 120px; top: 110px; font-weight: 900; font-size: 72px; letter-spacing: -0.03em; }
+    .vz-tit span { color: #b7acff; }
+    #vz-onda { position: absolute; left: 120px; top: 300px; width: 720px; height: 200px; display: flex; gap: 10px; align-items: center; }
+    #vz-onda i { display: block; width: 20px; border-radius: 10px; background: #7b6cd9; }
+    #vz-txt { position: absolute; left: 120px; top: 560px; font-family: "JetBrains Mono", monospace; font-size: 48px; white-space: nowrap; }
+    .vz-selo { position: absolute; left: 120px; top: 720px; padding: 12px 28px; border-radius: 14px; background: #ffffff; color: #141414; font-weight: 900; font-size: 44px; white-space: nowrap; }
+    #vz-papel { position: absolute; left: 120px; top: 250px; width: 420px; height: 560px; background: #f7f5ef; border-radius: 6px; padding: 34px 30px; overflow: hidden; }
+    #vz-papel i { display: block; height: 12px; margin-bottom: 22px; background: #c9c4b8; border-radius: 3px; }
+    #vz-scan { position: absolute; left: 0; top: 0; width: 420px; height: 8px; background: #00b894; box-shadow: 0 0 24px #00b894; }
+    #vz-ocr { position: absolute; left: 590px; top: 330px; font-family: "JetBrains Mono", monospace; font-size: 30px; line-height: 50px; white-space: nowrap; }
+    #vz-ocr b { display: block; font-size: 40px; color: #fdcb6e; }
+  </style>
+  <div id="root" data-composition-id="voz" data-width="1920" data-height="1080">
+    <div class="vz-col" id="vz-esq">
+      <div class="vz-tit">áudio <span>→</span> texto</div>
+      <div id="vz-onda"><i style="height:40px"></i><i style="height:90px"></i><i style="height:150px"></i><i style="height:70px"></i><i style="height:120px"></i><i style="height:180px"></i><i style="height:100px"></i><i style="height:140px"></i><i style="height:60px"></i><i style="height:110px"></i><i style="height:170px"></i><i style="height:80px"></i><i style="height:130px"></i><i style="height:50px"></i><i style="height:100px"></i><i style="height:70px"></i><i style="height:40px"></i><i style="height:90px"></i><i style="height:60px"></i><i style="height:30px"></i><i style="height:50px"></i><i style="height:24px"></i><i style="height:16px"></i><i style="height:12px"></i></div>
+      <div id="vz-txt">"gastei 45 na farmácia"</div>
+      <div class="vz-selo" id="vz-s1">Whisper · Groq</div>
+    </div>
+    <div class="vz-col" id="vz-dir" data-layout-allow-overflow>
+      <div class="vz-tit">cupom <span>→</span> texto</div>
+      <div id="vz-papel"><i style="width:80%"></i><i style="width:60%"></i><i></i><i style="width:70%"></i><i></i><i style="width:50%"></i><i></i><i style="width:85%"></i><i style="width:40%"></i><i></i><i style="width:65%"></i><i></i><i style="width:90%"></i><div id="vz-scan"></div></div>
+      <div id="vz-ocr"><div class="o">SUPERMERCADO</div><div class="o">BOM PRECO LTDA</div><b class="o">TOTAL R$ 187,40</b></div>
+      <div class="vz-selo" id="vz-s2" style="left: 590px; top: 720px">Tesseract OCR</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.set("#vz-dir", { x: 960 }, 0);
+      tl.fromTo("#vz-esq .vz-tit", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }, 0.05);
+      tl.fromTo("#vz-onda i", { scaleY: 0.1 }, { scaleY: 1, duration: 0.25, stagger: 0.03, ease: "expo.out" }, 0.1);
+      tl.to("#vz-onda i", { scaleY: 0.5, duration: 0.2, stagger: { each: 0.03, from: "center" }, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0.6);
+      // a onda vira texto quando a voz diz "Whisper"
+      tl.to("#vz-onda", { opacity: 0.25, duration: 0.3, ease: "power2.out" }, 1.4);
+      tl.fromTo("#vz-txt", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", duration: 0.45, ease: "none" }, 1.3);
+      tl.fromTo("#vz-s1", { opacity: 0, scale: 1.5, rotation: 6 }, { opacity: 1, scale: 1, rotation: -2, duration: 0.3, ease: "expo.out" }, 1.65);
+      // cupom entra pela direita em "O cupom"
+      tl.to("#vz-dir", { x: 0, duration: 0.45, ease: "expo.out" }, 2.3);
+      tl.fromTo("#vz-scan", { y: 0 }, { y: 552, duration: 0.9, ease: "power1.inOut" }, 2.75);
+      tl.fromTo("#vz-ocr .o", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.3, stagger: 0.25, ease: "expo.out" }, 3.0);
+      tl.fromTo("#vz-s2", { opacity: 0, scale: 1.5, rotation: 6 }, { opacity: 1, scale: 1, rotation: -2, duration: 0.3, ease: "expo.out" }, 4.0);
+      tl.to("#root > *", { opacity: 0, filter: "blur(8px)", duration: 0.18, ease: "power2.in" }, 4.75);
+      window.__timelines["voz"] = tl;
+    })();
+  </script>
+</template>

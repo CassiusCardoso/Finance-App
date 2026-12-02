@@ -1,0 +1,69 @@
+<template>
+  <style>
+    @font-face { font-family: "Noto Color Emoji"; src: url("assets/fonts/noto-emoji.woff2") format("woff2"); }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #f2f1ec; font-family: "Inter", sans-serif; color: #141414; }
+    #tg-palco { position: absolute; inset: 0; }
+    #tg-marca { position: absolute; left: 120px; top: 200px; font-weight: 900; font-size: 128px; line-height: 160px; letter-spacing: -0.045em; white-space: nowrap; }
+    #tg-marca span { display: inline-block; }
+    #tg-sub { position: absolute; left: 128px; top: 400px; width: 760px; font-weight: 800; font-size: 64px; line-height: 74px; letter-spacing: -0.02em; }
+    #tg-sub .p, #tg-lista .p { display: inline-block; margin-right: 0.22em; }
+    .ac { color: #7b6cd9; }
+    #tg-lista { position: absolute; left: 128px; top: 600px; font-weight: 900; font-size: 88px; line-height: 100px; letter-spacing: -0.03em; }
+    #tg-lista div { opacity: 0; }
+
+    #tg-janela { position: absolute; left: 980px; top: 60px; width: 840px; height: 960px; border-radius: 28px; overflow: hidden; background: #0e0e10; box-shadow: 0 30px 80px rgba(0,0,0,0.25); font-family: "Roboto", "Noto Color Emoji", sans-serif; color: #f5f5f5; }
+    #tg-papel { position: absolute; inset: 0; background-image: radial-gradient(rgba(123,108,217,0.16) 2px, transparent 2.5px); background-size: 34px 34px; }
+    #tg-topo { position: absolute; left: 0; top: 0; width: 840px; height: 96px; background: #1c1c1f; }
+    #tg-avatar { position: absolute; left: 28px; top: 18px; width: 60px; height: 60px; border-radius: 50%; background: linear-gradient(180deg, #ff8a8a, #e0556b); font-weight: 700; font-size: 30px; line-height: 60px; text-align: center; }
+    #tg-nome { position: absolute; left: 108px; top: 14px; font-size: 30px; font-weight: 700; }
+    #tg-status { position: absolute; left: 108px; top: 50px; font-size: 28px; color: #9a9aa2; }
+    #tg-barra { position: absolute; left: 0; top: 860px; width: 840px; height: 100px; background: #1c1c1f; }
+    #tg-campo { position: absolute; left: 40px; top: 30px; font-size: 30px; line-height: 40px; color: #77777f; }
+    .tg-it { position: absolute; right: 20px; opacity: 0; }
+    .tg-bal { background: #7b6cd9; border-radius: 20px; border-bottom-right-radius: 6px; padding: 14px 22px; font-size: 34px; line-height: 40px; white-space: nowrap; }
+    #tg-voz { width: 420px; height: 84px; background: #7b6cd9; border-radius: 20px; border-bottom-right-radius: 6px; position: relative; }
+    #tg-voz .play { position: absolute; left: 12px; top: 12px; width: 60px; height: 60px; border-radius: 50%; background: #fff; }
+    #tg-voz .onda { position: absolute; left: 90px; top: 22px; display: flex; gap: 5px; align-items: center; height: 40px; }
+    #tg-voz .onda i { display: block; width: 5px; background: #fff; border-radius: 3px; }
+    #tg-foto { width: 312px; height: 412px; padding: 6px; background: #7b6cd9; border-radius: 20px; border-bottom-right-radius: 6px; }
+    #tg-foto .img { position: relative; width: 300px; height: 400px; border-radius: 15px; overflow: hidden; background: #3b3632; }
+    #tg-foto .papel { position: absolute; left: 40px; top: 24px; width: 220px; height: 356px; background: #f7f5ef; transform: rotate(-3deg); box-shadow: 0 8px 18px rgba(0,0,0,0.45); }
+    #tg-foto .papel i { display: block; height: 7px; margin: 14px 16px 0; background: #b9b4a8; border-radius: 2px; }
+  </style>
+  <div id="root" data-composition-id="telegram" data-width="1920" data-height="1080">
+    <div id="tg-palco">
+      <div id="tg-marca"><span>F</span><span>i</span><span>n</span><span>a</span><span>n</span><span>c</span><span>e</span><span>-</span><span>A</span><span>p</span><span>p</span></div>
+      <div id="tg-sub"><span class="p">assistente</span><span class="p">financeira</span><span class="p">no</span><span class="p ac">Telegram</span></div>
+      <div id="tg-lista"><div id="tg-l1">texto</div><div id="tg-l2">áudio</div><div id="tg-l3" class="ac">foto do cupom</div></div>
+
+      <div id="tg-janela">
+        <div id="tg-papel"></div>
+        <div id="tg-topo"><div id="tg-avatar">F</div><div id="tg-nome">Financeiro</div><div id="tg-status" data-layout-ignore>bot</div></div>
+        <div class="tg-it" id="tg-b1" style="top: 304px"><div class="tg-bal">almoço 32 e 18 de uber</div></div>
+        <div class="tg-it" id="tg-b2" style="top: 382px"><div id="tg-voz"><div class="play"></div><div class="onda"><i style="height:10px"></i><i style="height:22px"></i><i style="height:34px"></i><i style="height:16px"></i><i style="height:28px"></i><i style="height:38px"></i><i style="height:20px"></i><i style="height:30px"></i><i style="height:12px"></i><i style="height:26px"></i><i style="height:36px"></i><i style="height:18px"></i><i style="height:28px"></i><i style="height:10px"></i><i style="height:22px"></i><i style="height:14px"></i><i style="height:8px"></i></div></div></div>
+        <div class="tg-it" id="tg-b3" style="top: 478px"><div id="tg-foto"><div class="img"><div class="papel"><i></i><i style="width:60%"></i><i></i><i></i><i style="width:70%"></i><i></i><i></i><i style="width:50%"></i><i></i><i></i><i style="width:80%"></i><i></i><i></i><i style="width:65%"></i></div></div></div></div>
+        <div id="tg-barra"><div id="tg-campo"></div></div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // janela entra com chicote vindo da direita
+      tl.fromTo("#tg-janela", { x: 1000, filter: "blur(16px)" }, { x: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out" }, 0);
+      // marca letra a letra em "Finance App" (vídeo 4.48 -> local 0.68)
+      tl.fromTo("#tg-marca span", { opacity: 0, y: 50, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.45, stagger: 0.04, ease: "expo.out" }, 0.5);
+      tl.fromTo("#tg-sub .p", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, stagger: 0.2, ease: "power2.out" }, 2.35);
+      tl.fromTo("#tg-sub .ac", { opacity: 0 }, { opacity: 1, duration: 0.14 }, 4.12);
+      // texto, áudio, foto (vídeo 9.24, 9.92, 10.8)
+      const chega = [[5.84, "#tg-b1", "#tg-l1"], [6.52, "#tg-b2", "#tg-l2"], [7.4, "#tg-b3", "#tg-l3"]];
+      chega.forEach(([t, bal, pal]) => {
+        tl.fromTo(bal, { opacity: 0, y: 30, scale: 0.9, transformOrigin: "100% 100%" }, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "expo.out" }, t);
+        tl.fromTo(pal, { opacity: 0, x: -30, filter: "blur(6px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.35, ease: "expo.out" }, t);
+      });
+      // mergulho no balão de texto: vira o mundo roxo da próxima cena
+      tl.to("#tg-palco", { scale: 14, transformOrigin: "1590px 398px", duration: 0.45, ease: "power3.in" }, 8.0);
+      window.__timelines["telegram"] = tl;
+    })();
+  </script>
+</template>
