@@ -87,7 +87,8 @@ async def test_parser_nao_resolve_cai_no_llm(monkeypatch):
     await handlers.on_foto(update, context)
 
     enviado = llm.messages.create.call_args.kwargs["messages"][0]["content"]
-    assert "cupom fiscal" in enviado and texto in enviado
+    assert "cupom fiscal" in enviado
+    assert texto in enviado
     assert context.user_data["lancamento_pendente"][0].texto_bruto == texto
     assert _resposta(update).startswith("🧾 Cupom lido")
 

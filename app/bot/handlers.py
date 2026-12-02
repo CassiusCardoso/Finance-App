@@ -88,6 +88,53 @@ def _monta_mensagem_confirmacao(
     return "\n".join(partes)
 
 
+def _texto_log(texto: str, cupom: bool) -> str:
+    """O texto do cupom pode conter dados pessoais (CPF): não vai para o log."""
+    return "<cupom>" if cupom else texto
+
+
+async def _interpretar(
+    context: ContextTypes.DEFAULT_TYPE, texto: str, cupom: bool
+) -> tuple[list[Lancamento], bool]:
+    """Parser determinístico com fallback LLM. Retorna os lançamentos e se
+    vieram do parser de múltiplos."""
+    aliases = context.bot_data.get("aliases", {})
+
+    # Cupom não passa pelo parser de frases: tem vários números e vírgulas.
+    if not cupom:
+        multiplos = parse_multiplos(texto, aliases)
+        if multiplos is not None:
+            return multiplos, True
+
+    lancamento = (parse_cupom if cupom else parse_mensagem)(texto, aliases)
+    if lancamento is None:
+        lancamento = await _fallback_llm(context, texto, cupom)
+    return ([lancamento] if lancamento is not None else []), False
+
+
+async def _fallback_llm(
+    context: ContextTypes.DEFAULT_TYPE, texto: str, cupom: bool
+) -> Lancamento | None:
+    llm_client = context.bot_data.get("llm_client")
+    categorias = sorted(set(context.bot_data.get("aliases", {}).values()))
+    if llm_client is None or not categorias:
+        return None
+
+    logger.info("parser: falhou, tentando fallback LLM | texto=%r", _texto_log(texto, cupom))
+    instrucao = (
+        "Texto de cupom fiscal lido por OCR. Registre uma única despesa "
+        "com o valor total pago e o nome do estabelecimento como descrição. "
+        f"Se não houver data no cupom, use {date.today().isoformat()}.\n\n"
+        if cupom
+        else ""
+    )
+    try:
+        return await parse_com_llm(texto, categorias, llm_client, instrucao=instrucao)
+    except Exception:
+        logger.exception("fallback LLM: falhou")
+        return None
+
+
 async def _processar_texto_lancamento(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
@@ -98,38 +145,10 @@ async def _processar_texto_lancamento(
 ) -> None:
     """Núcleo compartilhado por texto, áudio transcrito e cupom lido:
     parser -> fallback LLM -> confirmação com botões."""
-    aliases = context.bot_data.get("aliases", {})
-    llm_client = context.bot_data.get("llm_client")
-    categorias = sorted(set(aliases.values())) if aliases else []
-
-    # Cupom não passa pelo parser de frases: tem vários números e vírgulas.
-    lancamentos = None if cupom else parse_multiplos(texto, aliases)
-    origem_multi = lancamentos is not None
-    # O texto do cupom pode conter dados pessoais (CPF): não vai para o log.
-    texto_log = "<cupom>" if cupom else texto
-
-    if lancamentos is None:
-        lancamento = (parse_cupom if cupom else parse_mensagem)(texto, aliases)
-        if lancamento is None and llm_client is not None and categorias:
-            logger.info("parser: falhou, tentando fallback LLM | texto=%r", texto_log)
-            instrucao = (
-                "Texto de cupom fiscal lido por OCR. Registre uma única despesa "
-                "com o valor total pago e o nome do estabelecimento como descrição. "
-                f"Se não houver data no cupom, use {date.today().isoformat()}.\n\n"
-                if cupom
-                else ""
-            )
-            try:
-                lancamento = await parse_com_llm(
-                    texto, categorias, llm_client, instrucao=instrucao
-                )
-            except Exception:
-                logger.exception("fallback LLM: falhou")
-                lancamento = None
-        lancamentos = [lancamento] if lancamento is not None else []
+    lancamentos, origem_multi = await _interpretar(context, texto, cupom)
 
     if not lancamentos:
-        logger.warning("parser: não entendeu a mensagem | texto=%r", texto_log)
+        logger.warning("parser: não entendeu a mensagem | texto=%r", _texto_log(texto, cupom))
         await update.effective_message.reply_text(
             MSG_CUPOM_SEM_LANCAMENTO
             if cupom

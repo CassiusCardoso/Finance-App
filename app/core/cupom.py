@@ -12,7 +12,10 @@ from decimal import Decimal
 from app.core.parser import _normaliza, _normaliza_numero, _parse_categoria
 from app.core.schemas import Lancamento, TipoLancamento
 
-_DINHEIRO_RE = re.compile(r"(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+,\d{2}|\d+[.,]\d{2})(?![\d.,])")
+# Repetições limitadas evitam backtracking excessivo em texto ruidoso.
+_DINHEIRO_RE = re.compile(
+    r"(?<![\d.,])(?:\d{1,3}(?:\.\d{3}){1,3},\d{2}|\d{1,9}[.,]\d{2})(?![\d.,])"
+)
 _DATA_RE = re.compile(r"\b(\d{2})/(\d{2})/(\d{4})\b")
 _NAO_E_TOTAL_RE = re.compile(r"sub\s*-?total|tributo|imposto|desconto|troco|itens")
 _NAO_E_NOME_RE = re.compile(r"cnpj|cupom|danfe|documento|extrato|nota fiscal")
