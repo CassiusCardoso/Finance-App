@@ -23,6 +23,8 @@ from queries import (
 )
 
 USUARIO_ID = "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+# Data fixa: com a data real, os testes falhavam nos primeiros dias do mês.
+HOJE = dt.date(2026, 3, 20)
 
 
 @pytest.fixture
@@ -71,7 +73,7 @@ def engine():
         )
 
         # mês atual: hoje
-        hoje = dt.date.today()
+        hoje = HOJE
         inicio_mes = hoje.replace(day=1)
         mes_anterior = (inicio_mes - dt.timedelta(days=1)).replace(day=15)
 
@@ -108,7 +110,7 @@ def test_get_categorias(engine):
 
 
 def test_get_lancamentos_periodo(engine):
-    hoje = dt.date.today()
+    hoje = HOJE
     inicio_mes = hoje.replace(day=1)
     df = get_lancamentos(engine, USUARIO_ID, inicio_mes, hoje)
     # os 3 lançamentos do mês atual, não o do mês passado nem o desfeito (soft-deleted)
@@ -117,7 +119,7 @@ def test_get_lancamentos_periodo(engine):
 
 
 def test_get_lancamentos_ignora_soft_deleted(engine):
-    hoje = dt.date.today()
+    hoje = HOJE
     inicio_mes = hoje.replace(day=1)
     df = get_lancamentos(engine, USUARIO_ID, inicio_mes, hoje)
     assert 999.00 not in df["valor"].values
@@ -125,7 +127,7 @@ def test_get_lancamentos_ignora_soft_deleted(engine):
 
 
 def test_get_lancamentos_filtra_categoria(engine):
-    hoje = dt.date.today()
+    hoje = HOJE
     inicio_mes = hoje.replace(day=1)
     df = get_lancamentos(engine, USUARIO_ID, inicio_mes, hoje, categoria="Transporte")
     assert len(df) == 1
@@ -133,7 +135,7 @@ def test_get_lancamentos_filtra_categoria(engine):
 
 
 def test_total_periodo(engine):
-    hoje = dt.date.today()
+    hoje = HOJE
     inicio_mes = hoje.replace(day=1)
     df = get_lancamentos(engine, USUARIO_ID, inicio_mes, hoje)
     assert total_periodo(df) == pytest.approx(100.00)
@@ -146,7 +148,7 @@ def test_total_periodo_vazio():
 
 
 def test_totais_por_categoria(engine):
-    hoje = dt.date.today()
+    hoje = HOJE
     inicio_mes = hoje.replace(day=1)
     df = get_lancamentos(engine, USUARIO_ID, inicio_mes, hoje)
     agrupado = totais_por_categoria(df)
@@ -157,7 +159,7 @@ def test_totais_por_categoria(engine):
 
 
 def test_evolucao_diaria(engine):
-    hoje = dt.date.today()
+    hoje = HOJE
     inicio_mes = hoje.replace(day=1)
     df = get_lancamentos(engine, USUARIO_ID, inicio_mes, hoje)
     evolucao = evolucao_diaria(df)
@@ -166,7 +168,7 @@ def test_evolucao_diaria(engine):
 
 
 def test_comparativo_mes_atual_vs_anterior(engine):
-    comp = comparativo_mes_atual_vs_anterior(engine, USUARIO_ID)
+    comp = comparativo_mes_atual_vs_anterior(engine, USUARIO_ID, referencia=HOJE)
     assert comp["total_mes_atual"] == pytest.approx(100.00)
     assert comp["total_mes_anterior"] == pytest.approx(100.00)
     assert comp["variacao_pct"] == pytest.approx(0.0)
