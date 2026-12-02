@@ -1,0 +1,754 @@
+<template>
+  <style>
+    @font-face {
+      font-family: "Noto Color Emoji";
+      src: url("assets/fonts/noto-emoji.woff2") format("woff2");
+    }
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      font-family: "Inter", sans-serif;
+    }
+    #chat-chao {
+      position: absolute;
+      inset: 0;
+      background: #f2f1ec;
+    }
+
+    /* ---------- coluna da esquerda: dia + frase ---------- */
+    #chat-esq {
+      position: absolute;
+      left: 120px;
+      top: 0;
+      width: 720px;
+      height: 1080px;
+      color: #141414;
+    }
+    #chat-dia {
+      position: absolute;
+      left: 0;
+      top: 150px;
+      height: 280px;
+      width: 720px;
+      overflow: hidden;
+    }
+    .chat-dia-num {
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-weight: 900;
+      font-size: 280px;
+      line-height: 280px;
+      letter-spacing: -0.04em;
+    }
+    #chat-mes {
+      position: absolute;
+      left: 400px;
+      top: 330px;
+      font-weight: 900;
+      font-size: 72px;
+      letter-spacing: -0.02em;
+    }
+    #chat-mes-sub {
+      position: absolute;
+      left: 4px;
+      top: 452px;
+      font-weight: 700;
+      font-size: 30px;
+      letter-spacing: 0.02em;
+      opacity: 0.55;
+    }
+    .chat-frase {
+      position: absolute;
+      left: 0;
+      top: 620px;
+      width: 720px;
+      font-weight: 800;
+      font-size: 80px;
+      line-height: 88px;
+      letter-spacing: -0.03em;
+    }
+    .chat-frase .p {
+      display: inline-block;
+      margin-right: 0.22em;
+    }
+    .chat-frase .ac {
+      color: #7b6cd9;
+    }
+
+    /* ---------- janela do Telegram ---------- */
+    #chat-janela {
+      position: absolute;
+      left: 900px;
+      top: 40px;
+      width: 920px;
+      height: 1000px;
+      border-radius: 28px;
+      overflow: hidden;
+      background: #0e0e10;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25);
+      font-family: "Roboto", "Noto Color Emoji", sans-serif;
+      color: #f5f5f5;
+    }
+    #chat-papel {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(123, 108, 217, 0.16) 2px, transparent 2.5px);
+      background-size: 34px 34px;
+    }
+    #chat-topo {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 920px;
+      height: 96px;
+      background: #1c1c1f;
+      border-bottom: 1px solid #2a2a2e;
+    }
+    #chat-avatar {
+      position: absolute;
+      left: 28px;
+      top: 18px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #ff8a8a, #e0556b);
+      color: #fff;
+      font-weight: 700;
+      font-size: 30px;
+      line-height: 60px;
+      text-align: center;
+    }
+    #chat-nome {
+      position: absolute;
+      left: 108px;
+      top: 14px;
+      font-size: 30px;
+      font-weight: 700;
+    }
+    .chat-status {
+      position: absolute;
+      left: 108px;
+      top: 54px;
+      font-size: 24px;
+      color: #9a9aa2;
+    }
+    #chat-status-dig {
+      color: #a99cff;
+    }
+
+    #chat-feed {
+      position: absolute;
+      left: 0;
+      top: 96px;
+      width: 920px;
+      height: 804px;
+      overflow: hidden;
+    }
+    .it {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 920px;
+    }
+    .bal {
+      position: absolute;
+      top: 0;
+      padding: 14px 20px;
+      border-radius: 20px;
+      font-size: 30px;
+      line-height: 40px;
+      white-space: pre;
+    }
+    .it.bot .bal {
+      left: 20px;
+      background: #212121;
+      border-bottom-left-radius: 6px;
+    }
+    .it.eu .bal {
+      right: 20px;
+      background: #7b6cd9;
+      border-bottom-right-radius: 6px;
+    }
+    .bal .esp {
+      display: inline-block;
+      width: 96px;
+    }
+    .bal .hora {
+      position: absolute;
+      right: 16px;
+      bottom: 8px;
+      font-size: 20px;
+      line-height: 20px;
+      opacity: 0.6;
+    }
+    .it.eu .bal .esp {
+      width: 118px;
+    }
+    .chip {
+      position: absolute;
+      left: 50%;
+      top: 6px;
+      transform: translateX(-50%);
+      padding: 6px 18px;
+      border-radius: 22px;
+      background: rgba(40, 40, 46, 0.92);
+      font-size: 24px;
+      line-height: 32px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .teclado {
+      position: absolute;
+      left: 20px;
+      width: 640px;
+      height: 60px;
+      display: flex;
+      gap: 8px;
+    }
+    .teclado div {
+      flex: 1;
+      background: #2b2b30;
+      border-radius: 14px;
+      font-size: 26px;
+      line-height: 60px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .voz {
+      position: absolute;
+      right: 20px;
+      top: 0;
+      width: 400px;
+      height: 84px;
+      border-radius: 20px;
+      border-bottom-right-radius: 6px;
+      background: #7b6cd9;
+    }
+    .voz .play {
+      position: absolute;
+      left: 12px;
+      top: 12px;
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: #fff;
+    }
+    .voz .play::after {
+      content: "";
+      position: absolute;
+      left: 24px;
+      top: 18px;
+      border-left: 18px solid #7b6cd9;
+      border-top: 12px solid transparent;
+      border-bottom: 12px solid transparent;
+    }
+    .voz .onda {
+      position: absolute;
+      left: 88px;
+      top: 18px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .voz .onda i {
+      display: block;
+      width: 4px;
+      background: rgba(255, 255, 255, 0.85);
+      border-radius: 2px;
+    }
+    .voz .dur {
+      position: absolute;
+      left: 88px;
+      top: 50px;
+      font-size: 20px;
+      opacity: 1;
+    }
+    .voz .hora {
+      position: absolute;
+      right: 16px;
+      bottom: 8px;
+      font-size: 20px;
+      opacity: 0.95;
+    }
+    .foto {
+      position: absolute;
+      top: 0;
+      padding: 6px;
+      border-radius: 20px;
+    }
+    .it.eu .foto {
+      right: 20px;
+      background: #7b6cd9;
+      border-bottom-right-radius: 6px;
+    }
+    .it.bot .foto {
+      left: 20px;
+      background: #212121;
+      border-bottom-left-radius: 6px;
+    }
+    .foto .img {
+      position: relative;
+      border-radius: 15px;
+      overflow: hidden;
+    }
+
+    /* foto do cupom */
+    #chat-cupom {
+      width: 300px;
+      height: 400px;
+      background: #3b3632;
+    }
+    #chat-cupom .papel {
+      position: absolute;
+      left: 38px;
+      top: 22px;
+      width: 224px;
+      height: 360px;
+      background: #f7f5ef;
+      transform: rotate(-3deg);
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+      font-family: "Space Mono", monospace;
+      font-size: 10.5px;
+      line-height: 15px;
+      color: #2b2b2b;
+      padding: 14px 12px;
+      white-space: pre;
+    }
+    #chat-cupom .papel b {
+      font-size: 13px;
+    }
+
+    #chat-rosca-img {
+      width: 420px;
+      height: 420px;
+      background: #fff;
+    }
+    #chat-rosca-img img,
+    #chat-voo img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* barra de digitação */
+    #chat-barra {
+      position: absolute;
+      left: 0;
+      top: 900px;
+      width: 920px;
+      height: 100px;
+      background: #1c1c1f;
+      border-top: 1px solid #2a2a2e;
+    }
+    #chat-clipe {
+      position: absolute;
+      left: 30px;
+      top: 30px;
+      width: 40px;
+      height: 40px;
+    }
+    #chat-campo {
+      position: absolute;
+      left: 96px;
+      top: 30px;
+      width: 640px;
+      height: 40px;
+      font-size: 30px;
+      line-height: 40px;
+      white-space: pre;
+    }
+    #chat-placeholder {
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: #77777f;
+    }
+    #chat-digitado {
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: #f5f5f5;
+    }
+    #chat-gravando {
+      position: absolute;
+      left: 0;
+      top: 0;
+      color: #f5f5f5;
+      opacity: 0;
+    }
+    #chat-gravando .ponto {
+      display: inline-block;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ff5a5a;
+      margin-right: 14px;
+      vertical-align: 2px;
+    }
+    #chat-mic {
+      position: absolute;
+      left: 834px;
+      top: 18px;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: #7b6cd9;
+    }
+    #chat-mic svg {
+      position: absolute;
+      left: 18px;
+      top: 16px;
+    }
+
+    #chat-cursor {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 64px;
+      height: 64px;
+    }
+    #chat-voo {
+      position: absolute;
+      left: 926px;
+      top: 502px;
+      width: 420px;
+      height: 420px;
+      background: #fff;
+      border-radius: 15px;
+      overflow: hidden;
+      opacity: 0;
+    }
+  </style>
+
+  <div id="root" data-composition-id="chat" data-width="1920" data-height="1080">
+    <div id="chat-chao"></div>
+
+    <div id="chat-esq">
+      <div id="chat-dia" data-layout-allow-overflow data-layout-allow-overlap>
+        <div class="chat-dia-num" id="chat-d0">01</div>
+        <div class="chat-dia-num" id="chat-d1">03</div>
+        <div class="chat-dia-num" id="chat-d2">12</div>
+        <div class="chat-dia-num" id="chat-d3">21</div>
+        <div class="chat-dia-num" id="chat-d4">28</div>
+        <div class="chat-dia-num" id="chat-d5">30</div>
+      </div>
+      <div id="chat-mes">NOV</div>
+      <div id="chat-mes-sub">UM MÊS NO FINANCE-APP</div>
+      <div class="chat-frase" id="chat-f0"><span class="p">Orçamento</span><span class="p">e</span><span class="p">contas</span><span class="p ac">fixas</span></div>
+      <div class="chat-frase" id="chat-f1"><span class="p">Dois</span><span class="p">gastos,</span><span class="p ac">uma</span><span class="p">mensagem</span></div>
+      <div class="chat-frase" id="chat-f2"><span class="p ac">Áudio</span><span class="p">vira</span><span class="p">lançamento</span></div>
+      <div class="chat-frase" id="chat-f3"><span class="p">Foto</span><span class="p">do</span><span class="p">cupom,</span><span class="p">lida</span><span class="p">por</span><span class="p ac">OCR</span></div>
+      <div class="chat-frase" id="chat-f4"><span class="p">Estourou?</span><span class="p">Ele</span><span class="p ac">avisa</span></div>
+      <div class="chat-frase" id="chat-f5"><span class="p">Fechou</span><span class="p">o</span><span class="p ac">mês</span></div>
+    </div>
+
+    <div id="chat-janela">
+      <div id="chat-papel"></div>
+
+      <div id="chat-feed">
+        <div class="it" id="c1"><div class="chip">1 de novembro</div></div>
+        <div class="it eu" id="o1"><div class="bal">/orcamento Alimentação 500<span class="esp"></span><span class="hora">09:02 ✓✓</span></div></div>
+        <div class="it bot" id="b1"><div class="bal">Orçamento definido: Alimentação · R$ 500.00/mês<span class="esp"></span><span class="hora">09:02</span></div></div>
+        <div class="it eu" id="o2"><div class="bal">/recorrencia Moradia 1200 5 aluguel<span class="esp"></span><span class="hora">09:03 ✓✓</span></div></div>
+        <div class="it bot" id="b2"><div class="bal">Recorrência cadastrada: Moradia ·
+R$ 1200.00 · todo dia 5<span class="esp"></span><span class="hora">09:03</span></div></div>
+
+        <div class="it" id="c2"><div class="chip">3 de novembro</div></div>
+        <div class="it eu" id="o3"><div class="bal">almoço 32 e 18 de uber<span class="esp"></span><span class="hora">12:41 ✓✓</span></div></div>
+        <div class="it bot" id="k3">
+          <div class="bal">Confirma 2 lançamentos?
+• R$ 32.00 · Alimentação · Despesa · 03/11
+• R$ 18.00 · Transporte · Despesa · 03/11<span class="esp"></span><span class="hora">12:41</span></div>
+          <div class="teclado" style="top: 154px"><div id="k3-ok">✅ Confirmar</div><div>✏️ Editar</div><div>❌ Cancelar</div></div>
+        </div>
+        <div class="it bot" id="r3"><div class="bal">Registrado (2 lançamentos).<span class="esp"></span><span class="hora">12:41</span></div></div>
+
+        <div class="it" id="c3"><div class="chip">12 de novembro</div></div>
+        <div class="it eu" id="o4">
+          <div class="voz">
+            <div class="play"></div>
+            <div class="onda"><i style="height:8px"></i><i style="height:14px"></i><i style="height:22px"></i><i style="height:12px"></i><i style="height:28px"></i><i style="height:18px"></i><i style="height:26px"></i><i style="height:10px"></i><i style="height:20px"></i><i style="height:30px"></i><i style="height:16px"></i><i style="height:24px"></i><i style="height:12px"></i><i style="height:20px"></i><i style="height:8px"></i><i style="height:18px"></i><i style="height:26px"></i><i style="height:14px"></i><i style="height:10px"></i><i style="height:6px"></i></div>
+            <div class="dur">0:02</div>
+            <div class="hora">19:20 ✓✓</div>
+          </div>
+        </div>
+        <div class="it bot" id="k4">
+          <div class="bal">🎙️ Transcrição: "gastei 45 na farmácia"
+Confirma? R$ 45.00 · Saúde · Despesa · 12/11<span class="esp"></span><span class="hora">19:20</span></div>
+          <div class="teclado" style="top: 114px"><div id="k4-ok">✅ Confirmar</div><div>✏️ Editar</div><div>❌ Cancelar</div></div>
+        </div>
+        <div class="it bot" id="r4"><div class="bal">Registrado.<span class="esp"></span><span class="hora">19:20</span></div></div>
+
+        <div class="it" id="c4"><div class="chip">21 de novembro</div></div>
+        <div class="it eu" id="o5">
+          <div class="foto"><div class="img" id="chat-cupom"><div class="papel" data-layout-ignore><b>SUPERMERCADO BOM PRECO LTDA</b>
+CNPJ 00.000.000/0001-00
+CUPOM FISCAL ELETRONICO - SAT
+--------------------------------
+ARROZ TIPO 1 5KG        27,90
+FEIJAO CARIOCA 1KG       8,49
+CAFE TORRADO 500G       19,90
+LEITE INTEGRAL 1L X6    35,94
+FRANGO PEITO KG         31,80
+BANANA PRATA KG          7,98
+AZEITE EXTRA VIRGEM     34,90
+PAO DE FORMA             9,49
+DETERGENTE X3           11,10
+--------------------------------
+<b>TOTAL R$               187,40</b>
+CARTAO DEBITO          187,40
+21/11/2026 18:07</div></div></div>
+        </div>
+        <div class="it bot" id="k5">
+          <div class="bal">🧾 Cupom lido
+Confirma? R$ 187.40 · Alimentação · Despesa · 21/11 ·
+SUPERMERCADO BOM PRECO LTDA<span class="esp"></span><span class="hora">18:08</span></div>
+          <div class="teclado" style="top: 154px"><div id="k5-ok">✅ Confirmar</div><div>✏️ Editar</div><div>❌ Cancelar</div></div>
+        </div>
+        <div class="it bot" id="r5"><div class="bal">Registrado.<span class="esp"></span><span class="hora">18:08</span></div></div>
+
+        <div class="it" id="c5"><div class="chip">28 de novembro</div></div>
+        <div class="it eu" id="o6"><div class="bal">ifood 64<span class="esp"></span><span class="hora">21:15 ✓✓</span></div></div>
+        <div class="it bot" id="k6">
+          <div class="bal">Confirma? R$ 64.00 · Alimentação · Despesa · 28/11<span class="esp"></span><span class="hora">21:15</span></div>
+          <div class="teclado" style="top: 74px"><div id="k6-ok">✅ Confirmar</div><div>✏️ Editar</div><div>❌ Cancelar</div></div>
+        </div>
+        <div class="it bot" id="r6"><div class="bal" id="r6-bal">Registrado.
+🚨 Alimentação: 104% do orçamento<span class="esp"></span><span class="hora">21:15</span></div></div>
+
+        <div class="it" id="c6"><div class="chip">30 de novembro</div></div>
+        <div class="it eu" id="o7"><div class="bal">/resumo<span class="esp"></span><span class="hora">20:00 ✓✓</span></div></div>
+        <div class="it bot" id="b7"><div class="bal">Resumo do mês:
+Alimentação: R$ 520.00
+Moradia: R$ 1200.00
+Transporte: R$ 96.00
+Lazer: R$ 80.00
+Saúde: R$ 45.00<span class="esp"></span><span class="hora">20:00</span></div></div>
+        <div class="it bot" id="p7">
+          <div class="foto"><div class="img" id="chat-rosca-img"><img src="assets/resumo-pizza.png" alt="" /></div></div>
+        </div>
+      </div>
+
+      <div id="chat-topo">
+        <div id="chat-avatar">F</div>
+        <div id="chat-nome">Financeiro</div>
+        <div class="chat-status" id="chat-status-bot">bot</div>
+        <div class="chat-status" id="chat-status-dig">digitando...</div>
+      </div>
+
+      <div id="chat-barra">
+        <svg id="chat-clipe" viewBox="0 0 24 24" fill="none" stroke="#9a9aa2" stroke-width="2" stroke-linecap="round"><path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9" /></svg>
+        <div id="chat-campo">
+          <span id="chat-placeholder">Mensagem</span>
+          <span id="chat-digitado"></span>
+          <span id="chat-gravando"><span class="ponto"></span><span id="chat-tempo">0:00</span>   Gravando…</span>
+        </div>
+        <div id="chat-mic"><svg width="28" height="32" viewBox="0 0 24 28" fill="#fff"><rect x="7" y="1" width="10" height="17" rx="5" /><path d="M3 13a9 9 0 0 0 18 0" stroke="#fff" stroke-width="2.4" fill="none" /><rect x="11" y="21" width="2.4" height="6" /></svg></div>
+      </div>
+    </div>
+
+    <div id="chat-voo"><img src="assets/resumo-pizza.png" alt="" /></div>
+
+    <svg id="chat-cursor" viewBox="0 0 32 32"><path d="M6 3 L6 26 L12 20.5 L16 29 L20 27.2 L16 18.8 L24 18.8 Z" fill="#fff" stroke="#141414" stroke-width="1.8" stroke-linejoin="round" /></svg>
+  </div>
+
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // pausas extras para dar tempo de ler cada confirmação (segundos originais -> finais)
+      const T = (t) => t + 0.5 * (t >= 2.5) + 0.5 * (t >= 6.2) + 0.5 * (t >= 9.4) + 0.5 * (t >= 12.1) + 0.6 * (t >= 16.6);
+      ["to", "fromTo", "set", "call"].forEach((m) => {
+        const orig = tl[m].bind(tl);
+        tl[m] = (...a) => { a[a.length - 1] = T(a[a.length - 1]); return orig(...a); };
+      });
+
+      // ---------- layout do chat (alturas fixas, posição calculada) ----------
+      const FEED_H = 804, BASE = 12, GAP = 10;
+      const L = (n) => 28 + 40 * n; // altura de balão de texto
+      const KB = 66; // teclado inline
+      const H = {
+        c1: 44, o1: L(1), b1: L(1), o2: L(1), b2: L(2),
+        c2: 44, o3: L(1), k3: L(3) + KB, r3: L(1),
+        c3: 44, o4: 84, k4: L(2) + KB, r4: L(1),
+        c4: 44, o5: 412, k5: L(3) + KB, r5: L(1),
+        c5: 44, o6: L(1), k6: L(1) + KB, r6: L(2),
+        c6: 44, o7: L(1), b7: L(6), p7: 432,
+      };
+      const TEXTO_H = { k3: L(3), k4: L(2), k5: L(3), k6: L(1) };
+
+      const estados = [
+        [0, ["c1", "o1", "b1", "o2", "b2"]],
+        [1.5, ["+c2", "+o3"]],
+        [2.25, ["+k3"]],
+        [3.25, ["-k3", "+r3"]],
+        [5.45, ["+c3", "+o4"]],
+        [6.05, ["+k4"]],
+        [6.95, ["-k4", "+r4"]],
+        [8.15, ["+c4", "+o5"]],
+        [9.2, ["+k5"]],
+        [10.25, ["-k5", "+r5"]],
+        [11.45, ["+c5", "+o6"]],
+        [12.0, ["+k6"]],
+        [12.8, ["-k6", "+r6"]],
+        [14.95, ["+c6", "+o7"]],
+        [15.45, ["+b7"]],
+        [16.05, ["+p7"]],
+      ];
+
+      const ys = {}; // posição de cada item por estado
+      let lista = [];
+      const ultimoY = {};
+      estados.forEach(([t, ops], i) => {
+        const novos = [];
+        const saidas = [];
+        if (i === 0) lista = ops.slice();
+        else
+          ops.forEach((op) => {
+            const id = op.slice(1);
+            if (op[0] === "+") { lista.push(id); novos.push(id); }
+            else { lista = lista.filter((x) => x !== id); saidas.push(id); }
+          });
+        let y = FEED_H - BASE;
+        const pos = {};
+        for (let j = lista.length - 1; j >= 0; j--) {
+          y -= H[lista[j]];
+          pos[lista[j]] = y;
+          y -= GAP;
+        }
+        if (i === 0) {
+          lista.forEach((id) => tl.set("#" + id, { y: pos[id], opacity: 1 }, 0));
+        } else {
+          saidas.forEach((id) => tl.to("#" + id, { opacity: 0, duration: 0.1, ease: "none" }, t));
+          lista.forEach((id) => {
+            if (novos.includes(id)) {
+              const eu = document.getElementById(id).classList.contains("eu");
+              tl.fromTo(
+                "#" + id,
+                { y: pos[id] + 24, opacity: 0, scale: 0.94, transformOrigin: eu ? "100% 100%" : "0% 100%" },
+                { y: pos[id], opacity: 1, scale: 1, duration: 0.4, ease: "expo.out" },
+                t,
+              );
+            } else if (ultimoY[id] !== pos[id]) {
+              tl.to("#" + id, { y: pos[id], duration: 0.4, ease: "expo.out" }, t);
+            }
+          });
+        }
+        lista.forEach((id) => (ultimoY[id] = pos[id]));
+        ys[t] = pos;
+      });
+      // todos os itens que não estão no estado inicial começam invisíveis
+      Object.keys(H).forEach((id) => {
+        if (!estados[0][1].includes(id)) tl.set("#" + id, { opacity: 0, y: FEED_H }, 0);
+      });
+
+      // ---------- coordenadas na tela ----------
+      const JX = 900, JY = 40, FEED_TOP = JY + 96;
+      const okBotao = (id, t) => ({ x: JX + 20 + 104, y: FEED_TOP + ys[t][id] + TEXTO_H[id] + 6 + 30 });
+      const MIC = { x: JX + 866, y: JY + 900 + 50 };
+      const CLIPE = { x: JX + 50, y: JY + 900 + 50 };
+
+      // ---------- cursor ----------
+      // a ponta da seta fica em (6/32)*64 = 12px do canto
+      const P = (p) => ({ x: p.x - 12, y: p.y - 6 });
+      tl.set("#chat-cursor", { x: 1960, y: 1120 }, 0);
+      const mover = (p, t, d) => tl.to("#chat-cursor", { ...P(p), duration: d || 0.5, ease: "power3.inOut" }, t);
+      const clicar = (t, alvo) => {
+        tl.to("#chat-cursor", { scale: 0.86, duration: 0.07, ease: "power2.in", transformOrigin: "20% 10%" }, t);
+        tl.to("#chat-cursor", { scale: 1, duration: 0.14, ease: "power2.out" }, t + 0.07);
+        if (alvo) {
+          tl.to(alvo, { backgroundColor: "#4a4458", duration: 0.06, ease: "none" }, t);
+          tl.to(alvo, { backgroundColor: "#2b2b30", duration: 0.2, ease: "none" }, t + 0.08);
+        }
+      };
+      const ok3 = okBotao("k3", 2.25), ok4 = okBotao("k4", 6.05), ok5 = okBotao("k5", 9.2), ok6 = okBotao("k6", 12.0);
+      mover(ok3, 2.6, 0.55); clicar(3.18, "#k3-ok");
+      mover(MIC, 3.9, 0.45);
+      tl.to("#chat-cursor", { scale: 0.86, duration: 0.07, transformOrigin: "20% 10%" }, 4.35);
+      tl.to("#chat-cursor", { scale: 1, duration: 0.14 }, 5.38);
+      mover(ok4, 6.3, 0.5); clicar(6.88, "#k4-ok");
+      mover(CLIPE, 7.55, 0.5); clicar(8.08);
+      mover(ok5, 9.5, 0.55); clicar(10.18, "#k5-ok");
+      mover(ok6, 12.15, 0.5); clicar(12.73, "#k6-ok");
+      tl.to("#chat-cursor", { x: 1960, y: 1150, duration: 0.6, ease: "power3.in" }, 13.4);
+
+      // ---------- barra: digitação, gravação ----------
+      const dig = document.getElementById("chat-digitado");
+      const digitar = (texto, t, d) => {
+        const o = { n: 0 };
+        tl.set("#chat-placeholder", { opacity: 0 }, t);
+        tl.to(o, {
+          n: texto.length, duration: d, ease: "none",
+          onUpdate: () => { dig.textContent = texto.slice(0, Math.round(o.n)); },
+        }, t);
+        tl.call(() => { dig.textContent = ""; }, null, t + d + 0.1);
+        tl.set("#chat-placeholder", { opacity: 1 }, t + d + 0.1);
+      };
+      tl.call(() => { dig.textContent = ""; }, null, 0);
+      digitar("almoço 32 e 18 de uber", 0.4, 0.95);
+      digitar("ifood 64", 10.95, 0.4);
+      digitar("/resumo", 14.45, 0.35);
+
+      // gravação de áudio 4.35 → 5.4
+      const tempo = document.getElementById("chat-tempo");
+      tl.set("#chat-placeholder", { opacity: 0 }, 4.35);
+      tl.set("#chat-gravando", { opacity: 1 }, 4.35);
+      tl.to("#chat-mic", { scale: 1.45, backgroundColor: "#9284f0", duration: 0.25, ease: "expo.out" }, 4.35);
+      const rel = { s: 0 };
+      tl.to(rel, { s: 2, duration: 1.05, ease: "none", onUpdate: () => { tempo.textContent = "0:0" + Math.min(2, Math.floor(rel.s)); } }, 4.35);
+      tl.to("#chat-gravando .ponto", { opacity: 0.25, duration: 0.25, yoyo: true, repeat: 3, ease: "sine.inOut" }, 4.4);
+      tl.set("#chat-gravando", { opacity: 0 }, 5.4);
+      tl.set("#chat-placeholder", { opacity: 1 }, 5.4);
+      tl.to("#chat-mic", { scale: 1, backgroundColor: "#7b6cd9", duration: 0.2, ease: "power2.out" }, 5.4);
+      tl.call(() => { tempo.textContent = "0:00"; }, null, 0);
+
+      // ---------- "digitando..." ----------
+      tl.set("#chat-status-dig", { opacity: 0 }, 0);
+      [[1.7, 2.25], [5.6, 6.05], [8.4, 9.2], [11.6, 12.0], [15.05, 15.45]].forEach(([a, b]) => {
+        tl.set("#chat-status-bot", { opacity: 0 }, a);
+        tl.set("#chat-status-dig", { opacity: 1 }, a);
+        tl.set("#chat-status-bot", { opacity: 1 }, b);
+        tl.set("#chat-status-dig", { opacity: 0 }, b);
+      });
+
+      // ---------- dia (rolagem) e frases ----------
+      const dias = ["#chat-d0", "#chat-d1", "#chat-d2", "#chat-d3", "#chat-d4", "#chat-d5"];
+      const frases = ["#chat-f0", "#chat-f1", "#chat-f2", "#chat-f3", "#chat-f4", "#chat-f5"];
+      const batidas = [0, 1.5, 3.9, 7.6, 10.8, 14.3];
+      dias.forEach((d, i) => tl.set(d, { yPercent: i === 0 ? 0 : 100 }, 0));
+      frases.forEach((f, i) => tl.set(f + " .p", { opacity: i === 0 ? 1 : 0, filter: "blur(0px)" }, 0));
+      batidas.forEach((t, i) => {
+        if (i === 0) return;
+        tl.to(dias[i - 1], { yPercent: -100, filter: "blur(6px)", duration: 0.32, ease: "power3.in" }, t);
+        tl.fromTo(dias[i], { yPercent: 100, filter: "blur(6px)" }, { yPercent: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out" }, t + 0.12);
+        tl.to(frases[i - 1] + " .p", { opacity: 0, filter: "blur(8px)", duration: 0.18, stagger: 0.03, ease: "power2.in" }, t);
+        tl.fromTo(frases[i] + " .p", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.16, stagger: 0.07, ease: "power2.out" }, t + 0.22);
+      });
+
+      // ---------- alerta: chão vermelho ----------
+      tl.to("#chat-chao", { backgroundColor: "#e5484d", duration: 0.4, ease: "power2.inOut" }, 12.8);
+      tl.to("#chat-esq", { color: "#ffffff", duration: 0.4, ease: "power2.inOut" }, 12.8);
+      tl.to("#chat-f4 .ac", { color: "#ffffff", duration: 0.4 }, 12.8);
+      tl.fromTo("#chat-janela", { x: 0 }, { x: 10, duration: 0.05, yoyo: true, repeat: 3, ease: "sine.inOut" }, 12.82);
+      tl.to("#chat-chao", { backgroundColor: "#f2f1ec", duration: 0.4, ease: "power2.inOut" }, 14.3);
+      tl.to("#chat-esq", { color: "#141414", duration: 0.4, ease: "power2.inOut" }, 14.3);
+
+      // ---------- a rosca vira o mundo ----------
+      const pRosca = ys[16.05]["p7"]; // y do item no feed
+      const rx = JX + 20 + 6, ry = FEED_TOP + pRosca + 6;
+      tl.set("#chat-voo", { x: rx - 926, y: ry - 502 }, 0);
+      tl.set("#chat-voo", { opacity: 1 }, 17.45);
+      tl.set("#p7", { opacity: 0 }, 17.45);
+      tl.to("#chat-voo", {
+        x: 610 - 926, y: 190 - 502, scale: 700 / 420, transformOrigin: "0% 0%",
+        boxShadow: "0 30px 80px rgba(0,0,0,0.18)", duration: 0.7, ease: "power2.inOut",
+      }, 17.45);
+      tl.to(["#chat-janela", "#chat-esq"], { filter: "blur(15px)", opacity: 0, duration: 0.35, ease: "power2.in" }, 17.5);
+
+      window.__timelines["chat"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,289 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: #f2f1ec;
+      font-family: "Open Sans", sans-serif;
+      color: #31333f;
+    }
+    #pn-camera {
+      position: absolute;
+      inset: 0;
+    }
+    #pn-nav {
+      position: absolute;
+      left: 60px;
+      top: 40px;
+      width: 1800px;
+      height: 1000px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #ffffff;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.18);
+    }
+    #pn-barra {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1800px;
+      height: 70px;
+      background: #ececef;
+    }
+    .pn-bola {
+      position: absolute;
+      top: 27px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+    }
+    #pn-url {
+      position: absolute;
+      left: 180px;
+      top: 13px;
+      width: 1300px;
+      height: 44px;
+      border-radius: 22px;
+      background: #ffffff;
+      font-family: "Roboto", sans-serif;
+      font-size: 28px;
+      line-height: 44px;
+      padding-left: 24px;
+      color: #3c3c43;
+      white-space: nowrap;
+    }
+    #pn-url .tk {
+      color: #8a8a92;
+    }
+    #pn-lateral {
+      position: absolute;
+      left: 0;
+      top: 70px;
+      width: 380px;
+      height: 930px;
+      background: #f0f2f6;
+    }
+    .pn-rot {
+      position: absolute;
+      font-size: 28px;
+      color: #31333f;
+    }
+    .pn-caixa {
+      position: absolute;
+      left: 40px;
+      width: 300px;
+      height: 56px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid #d5d8de;
+      font-size: 26px;
+      white-space: nowrap;
+      width: 320px;
+      line-height: 54px;
+      padding-left: 16px;
+    }
+    #pn-titulo {
+      position: absolute;
+      left: 440px;
+      top: 110px;
+      font-size: 56px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    #pn-titulo .p {
+      display: inline-block;
+      margin-right: 0.25em;
+    }
+    .pn-met {
+      position: absolute;
+    }
+    .pn-met .r {
+      font-size: 28px;
+      color: #31333f;
+    }
+    .pn-met .v {
+      font-size: 56px;
+      line-height: 70px;
+      color: #31333f;
+    }
+    .pn-sub {
+      position: absolute;
+      top: 470px;
+      font-size: 36px;
+      font-weight: 700;
+    }
+    #pn-linha {
+      position: absolute;
+      left: 1110px;
+      top: 530px;
+      width: 650px;
+      height: 420px;
+    }
+    #pn-pizza {
+      position: absolute;
+      left: 440px;
+      top: 530px;
+      width: 640px;
+      height: 420px;
+    }
+    #pn-rosca {
+      position: absolute;
+      left: 610px;
+      top: 190px;
+      width: 420px;
+      height: 420px;
+      border-radius: 15px;
+      overflow: hidden;
+      background: #fff;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.18);
+    }
+    #pn-rosca img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+  </style>
+
+  <div id="root" data-composition-id="painel" data-width="1920" data-height="1080">
+    <div id="pn-camera">
+      <div id="pn-nav">
+        <div id="pn-barra">
+          <div class="pn-bola" style="left: 28px; background: #ff5f57"></div>
+          <div class="pn-bola" style="left: 56px; background: #febc2e"></div>
+          <div class="pn-bola" style="left: 84px; background: #28c840"></div>
+          <div id="pn-url">🔒 financeapp-cassius.streamlit.app/?token=<span class="tk">1.1764633600.••••••••••••</span></div>
+        </div>
+
+        <div id="pn-lateral">
+          <div class="pn-rot" style="left: 40px; top: 50px; font-size: 34px; font-weight: 700">Filtros</div>
+          <div class="pn-rot" style="left: 40px; top: 130px">Período</div>
+          <div class="pn-caixa" style="top: 170px">2026/11/01 – 2026/11/30</div>
+          <div class="pn-rot" style="left: 40px; top: 260px">Categoria</div>
+          <div class="pn-caixa" style="top: 300px">Todas</div>
+          <div class="pn-caixa" style="top: 420px; width: 110px; text-align: center; padding-left: 0">Sair</div>
+        </div>
+
+        <div id="pn-titulo"><span class="p">💰</span><span class="p">Dashboard</span><span class="p">de</span><span class="p">Gastos</span></div>
+
+        <div class="pn-met" id="pn-m0" style="left: 440px; top: 200px"><div class="r">Total gasto no período</div><div class="v" id="pn-v0">R$ 1,941.00</div></div>
+        <div class="pn-met" id="pn-m1" style="left: 440px; top: 330px"><div class="r">Mês atual</div><div class="v">R$ 1,941.00</div></div>
+        <div class="pn-met" id="pn-m2" style="left: 880px; top: 330px"><div class="r">Mês anterior</div><div class="v">R$ 2,087.30</div></div>
+        <div class="pn-met" id="pn-m3" style="left: 1320px; top: 330px"><div class="r">Variação</div><div class="v">-7.0%</div></div>
+
+        <div class="pn-sub" id="pn-s1" style="left: 440px">Por categoria</div>
+        <div class="pn-sub" id="pn-s2" style="left: 1110px">Evolução no tempo</div>
+
+        <svg id="pn-pizza" viewBox="0 0 640 420"></svg>
+        <svg id="pn-linha" viewBox="0 0 650 420"></svg>
+      </div>
+    </div>
+
+    <div id="pn-rosca"><img src="assets/resumo-pizza.png" alt="" /></div>
+  </div>
+
+  <script>
+    (function () {
+      const NS = "http://www.w3.org/2000/svg";
+      const el = (tag, attrs, pai) => {
+        const e = document.createElementNS(NS, tag);
+        Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+        pai.appendChild(e);
+        return e;
+      };
+
+      // ---------- pizza do plotly (px.pie, cores padrão, ordem decrescente) ----------
+      const pizza = document.getElementById("pn-pizza");
+      const fatias = [
+        ["Moradia", 1200, "#636efa"],
+        ["Alimentação", 520, "#ef553b"],
+        ["Transporte", 96, "#00cc96"],
+        ["Lazer", 80, "#ab63fa"],
+        ["Saúde", 45, "#ffa15a"],
+      ];
+      const total = fatias.reduce((s, f) => s + f[1], 0);
+      const cx = 200, cy = 210, r = 190;
+      let ang = -Math.PI / 2;
+      fatias.forEach(([nome, v, cor], i) => {
+        const a2 = ang + (v / total) * Math.PI * 2;
+        const x1 = cx + r * Math.cos(ang), y1 = cy + r * Math.sin(ang);
+        const x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
+        const grande = a2 - ang > Math.PI ? 1 : 0;
+        el("path", { d: `M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${grande} 1 ${x2},${y2} Z`, fill: cor, stroke: "#fff", "stroke-width": 1.5 }, pizza);
+        const pct = (v / total) * 100;
+        if (pct > 10) {
+          const am = (ang + a2) / 2;
+          const t = el("text", { x: cx + r * 0.6 * Math.cos(am), y: cy + r * 0.6 * Math.sin(am) + 9, fill: "#fff", "font-size": 28, "text-anchor": "middle", "font-family": "Open Sans" }, pizza);
+          t.textContent = pct.toFixed(1) + "%";
+        }
+        el("rect", { x: 430, y: 90 + i * 50, width: 26, height: 26, fill: cor }, pizza);
+        const lg = el("text", { x: 468, y: 112 + i * 50, fill: "#31333f", "font-size": 28, "font-family": "Open Sans" }, pizza);
+        lg.textContent = nome;
+        ang = a2;
+      });
+
+      // ---------- linha do st.line_chart ----------
+      const linha = document.getElementById("pn-linha");
+      const pontos = [[3, 50], [5, 1200], [7, 80], [10, 78], [12, 45], [17, 120.6], [21, 187.4], [25, 116], [28, 64]];
+      const X0 = 90, X1 = 630, Y0 = 370, Y1 = 20;
+      const px = (d) => X0 + ((d - 1) / 29) * (X1 - X0);
+      const py = (v) => Y0 - (v / 1300) * (Y0 - Y1);
+      [0, 400, 800, 1200].forEach((v) => {
+        el("line", { x1: X0, x2: X1, y1: py(v), y2: py(v), stroke: "#e6e9ef", "stroke-width": 2 }, linha);
+        const t = el("text", { x: X0 - 14, y: py(v) + 9, fill: "#808495", "font-size": 28, "text-anchor": "end", "font-family": "Open Sans" }, linha);
+        t.textContent = v;
+      });
+      [["Nov 02", 2], ["Nov 09", 9], ["Nov 16", 16], ["Nov 23", 23]].forEach(([s, d]) => {
+        const t = el("text", { x: px(d), y: Y0 + 40, fill: "#808495", "font-size": 28, "text-anchor": "middle", "font-family": "Open Sans" }, linha);
+        t.textContent = s;
+      });
+      const caminho = el("polyline", {
+        id: "pn-traco",
+        points: pontos.map(([d, v]) => `${px(d)},${py(v)}`).join(" "),
+        fill: "none", stroke: "#0068c9", "stroke-width": 4, "stroke-linejoin": "round",
+      }, linha);
+      let comp = 0;
+      for (let i = 1; i < pontos.length; i++) {
+        comp += Math.hypot(px(pontos[i][0]) - px(pontos[i - 1][0]), py(pontos[i][1]) - py(pontos[i - 1][1]));
+      }
+      caminho.setAttribute("stroke-dasharray", comp);
+
+      // ---------- timeline ----------
+      const tl = gsap.timeline({ paused: true });
+
+      // navegador nasce do retângulo da rosca
+      tl.fromTo("#pn-nav",
+        { clipPath: "inset(150px 550px 150px 550px round 24px)" },
+        { clipPath: "inset(0px 0px 0px 0px round 20px)", duration: 0.65, ease: "power2.inOut" }, 0.05);
+
+      // rosca: escala de 700px (fim da cena anterior) até o lugar da pizza
+      tl.set("#pn-rosca", { transformOrigin: "0% 0%", scale: 700 / 420, x: 0, y: 0 }, 0);
+      tl.to("#pn-rosca", { x: 500 - 610, y: 580 - 190, scale: 400 / 420, duration: 0.75, ease: "power3.inOut" }, 0.35);
+      tl.to("#pn-rosca", { opacity: 0, duration: 0.25, ease: "none" }, 0.95);
+      tl.fromTo("#pn-pizza", { opacity: 0 }, { opacity: 1, duration: 0.25, ease: "none" }, 0.95);
+
+      // conteúdo da página
+      tl.fromTo("#pn-titulo .p", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.14, stagger: 0.07, ease: "power2.out" }, 0.6);
+      tl.fromTo("#pn-lateral > *", { opacity: 0 }, { opacity: 1, duration: 0.2, stagger: 0.05, ease: "none" }, 0.55);
+      tl.fromTo(["#pn-m0", "#pn-m1", "#pn-m2", "#pn-m3"], { opacity: 0, x: -20 }, { opacity: 1, x: 0, duration: 0.4, stagger: 0.08, ease: "expo.out" }, 0.8);
+      tl.fromTo(["#pn-s1", "#pn-s2"], { opacity: 0 }, { opacity: 1, duration: 0.2, stagger: 0.1, ease: "none" }, 1.0);
+      tl.fromTo("#pn-linha", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "none" }, 1.1);
+
+      // total conta de 0 até 1.941,00 (formato do st.metric)
+      const v0 = document.getElementById("pn-v0");
+      const cont = { v: 0 };
+      tl.to(cont, {
+        v: 1941, duration: 1.1, ease: "power2.out",
+        onUpdate: () => { v0.textContent = "R$ " + cont.v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); },
+      }, 0.8);
+
+      tl.fromTo("#pn-traco", { strokeDashoffset: comp }, { strokeDashoffset: 0, duration: 1.4, ease: "power1.inOut" }, 1.2);
+
+      // câmera empurra até a comparação com o mês anterior
+      tl.to("#pn-camera", { scale: 1.3, x: 960 - 1300, y: 540 - 420, transformOrigin: "1300px 420px", duration: 0.6, ease: "power3.inOut" }, 3.3);
+
+      window.__timelines["painel"] = tl;
+    })();
+  </script>
+</template>

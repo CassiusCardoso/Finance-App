@@ -1,0 +1,617 @@
+[
+ {
+  "text": "Anotar",
+  "start": 0.4,
+  "end": 0.88
+ },
+ {
+  "text": "um",
+  "start": 0.92,
+  "end": 0.96
+ },
+ {
+  "text": "gasto",
+  "start": 1.04,
+  "end": 1.52
+ },
+ {
+  "text": "deveria",
+  "start": 1.6,
+  "end": 1.84
+ },
+ {
+  "text": "levar",
+  "start": 1.92,
+  "end": 2.32
+ },
+ {
+  "text": "dois",
+  "start": 2.48,
+  "end": 2.64
+ },
+ {
+  "text": "segundos.",
+  "start": 2.72,
+  "end": 3.64
+ },
+ {
+  "text": "É",
+  "start": 3.84,
+  "end": 3.92
+ },
+ {
+  "text": "isso",
+  "start": 4,
+  "end": 4.24
+ },
+ {
+  "text": "que",
+  "start": 4.28,
+  "end": 4.32
+ },
+ {
+  "text": "o",
+  "start": 4.36,
+  "end": 4.4
+ },
+ {
+  "text": "Finance",
+  "start": 4.48,
+  "end": 4.88
+ },
+ {
+  "text": "App",
+  "start": 5,
+  "end": 5.12
+ },
+ {
+  "text": "faz:",
+  "start": 5.16,
+  "end": 5.84
+ },
+ {
+  "text": "uma",
+  "start": 5.92,
+  "end": 6
+ },
+ {
+  "text": "assistente",
+  "start": 6.16,
+  "end": 6.48
+ },
+ {
+  "text": "financeira",
+  "start": 6.56,
+  "end": 7.2
+ },
+ {
+  "text": "que",
+  "start": 7.28,
+  "end": 7.36
+ },
+ {
+  "text": "mora",
+  "start": 7.44,
+  "end": 7.68
+ },
+ {
+  "text": "no",
+  "start": 7.76,
+  "end": 7.84
+ },
+ {
+  "text": "Telegram.",
+  "start": 7.92,
+  "end": 8.48
+ },
+ {
+  "text": "Você",
+  "start": 8.72,
+  "end": 8.96
+ },
+ {
+  "text": "manda",
+  "start": 9.04,
+  "end": 9.2
+ },
+ {
+  "text": "um",
+  "start": 9.28,
+  "end": 9.36
+ },
+ {
+  "text": "texto,",
+  "start": 9.64,
+  "end": 10.08
+ },
+ {
+  "text": "um",
+  "start": 10.16,
+  "end": 10.24
+ },
+ {
+  "text": "áudio,",
+  "start": 10.32,
+  "end": 10.88
+ },
+ {
+  "text": "ou",
+  "start": 10.96,
+  "end": 11.04
+ },
+ {
+  "text": "a",
+  "start": 11.08,
+  "end": 11.12
+ },
+ {
+  "text": "foto",
+  "start": 11.2,
+  "end": 11.44
+ },
+ {
+  "text": "do",
+  "start": 11.52,
+  "end": 11.56
+ },
+ {
+  "text": "cupom.",
+  "start": 11.6,
+  "end": 12
+ },
+ {
+  "text": "Primeiro,",
+  "start": 12.32,
+  "end": 12.88
+ },
+ {
+  "text": "um",
+  "start": 12.96,
+  "end": 13.04
+ },
+ {
+  "text": "parser",
+  "start": 13.12,
+  "end": 13.52
+ },
+ {
+  "text": "com",
+  "start": 13.6,
+  "end": 13.68
+ },
+ {
+  "text": "expressões",
+  "start": 13.84,
+  "end": 14.24
+ },
+ {
+  "text": "regulares",
+  "start": 14.32,
+  "end": 14.88
+ },
+ {
+  "text": "tenta",
+  "start": 14.96,
+  "end": 15.2
+ },
+ {
+  "text": "entender",
+  "start": 15.28,
+  "end": 15.76
+ },
+ {
+  "text": "a",
+  "start": 15.8,
+  "end": 15.84
+ },
+ {
+  "text": "mensagem.",
+  "start": 16.16,
+  "end": 16.56
+ },
+ {
+  "text": "Só",
+  "start": 16.88,
+  "end": 17.04
+ },
+ {
+  "text": "quando",
+  "start": 17.08,
+  "end": 17.28
+ },
+ {
+  "text": "ele",
+  "start": 17.36,
+  "end": 17.44
+ },
+ {
+  "text": "não",
+  "start": 17.52,
+  "end": 17.68
+ },
+ {
+  "text": "consegue,",
+  "start": 17.76,
+  "end": 18.48
+ },
+ {
+  "text": "o",
+  "start": 18.52,
+  "end": 18.56
+ },
+ {
+  "text": "Claude",
+  "start": 18.64,
+  "end": 19.12
+ },
+ {
+  "text": "entra,",
+  "start": 19.2,
+  "end": 19.68
+ },
+ {
+  "text": "com",
+  "start": 19.76,
+  "end": 19.84
+ },
+ {
+  "text": "tool",
+  "start": 20,
+  "end": 20.24
+ },
+ {
+  "text": "use,",
+  "start": 20.4,
+  "end": 20.8
+ },
+ {
+  "text": "e",
+  "start": 21.04,
+  "end": 21.08
+ },
+ {
+  "text": "a",
+  "start": 21.12,
+  "end": 21.16
+ },
+ {
+  "text": "resposta",
+  "start": 21.2,
+  "end": 21.76
+ },
+ {
+  "text": "é",
+  "start": 21.84,
+  "end": 21.92
+ },
+ {
+  "text": "validada",
+  "start": 22,
+  "end": 22.56
+ },
+ {
+  "text": "pelo",
+  "start": 22.64,
+  "end": 22.8
+ },
+ {
+  "text": "Pydantic.",
+  "start": 22.88,
+  "end": 23.8
+ },
+ {
+  "text": "O",
+  "start": 24,
+  "end": 24.08
+ },
+ {
+  "text": "áudio",
+  "start": 24.16,
+  "end": 24.48
+ },
+ {
+  "text": "vira",
+  "start": 24.56,
+  "end": 24.72
+ },
+ {
+  "text": "texto",
+  "start": 24.88,
+  "end": 25.28
+ },
+ {
+  "text": "com",
+  "start": 25.36,
+  "end": 25.44
+ },
+ {
+  "text": "o",
+  "start": 25.48,
+  "end": 25.52
+ },
+ {
+  "text": "Whisper.",
+  "start": 25.6,
+  "end": 26.24
+ },
+ {
+  "text": "O",
+  "start": 26.4,
+  "end": 26.44
+ },
+ {
+  "text": "cupom",
+  "start": 26.48,
+  "end": 26.88
+ },
+ {
+  "text": "vira",
+  "start": 26.96,
+  "end": 27.2
+ },
+ {
+  "text": "texto",
+  "start": 27.28,
+  "end": 27.68
+ },
+ {
+  "text": "com",
+  "start": 27.76,
+  "end": 27.92
+ },
+ {
+  "text": "OCR.",
+  "start": 27.96,
+  "end": 28.64
+ },
+ {
+  "text": "Nada",
+  "start": 29.04,
+  "end": 29.36
+ },
+ {
+  "text": "é",
+  "start": 29.44,
+  "end": 29.52
+ },
+ {
+  "text": "salvo",
+  "start": 29.64,
+  "end": 29.92
+ },
+ {
+  "text": "sem",
+  "start": 30,
+  "end": 30.16
+ },
+ {
+  "text": "a",
+  "start": 30.2,
+  "end": 30.24
+ },
+ {
+  "text": "sua",
+  "start": 30.4,
+  "end": 30.56
+ },
+ {
+  "text": "confirmação.",
+  "start": 30.64,
+  "end": 31.52
+ },
+ {
+  "text": "Os",
+  "start": 31.68,
+  "end": 31.76
+ },
+ {
+  "text": "dados",
+  "start": 31.84,
+  "end": 32.16
+ },
+ {
+  "text": "ficam",
+  "start": 32.24,
+  "end": 32.48
+ },
+ {
+  "text": "num",
+  "start": 32.56,
+  "end": 32.64
+ },
+ {
+  "text": "Postgres,",
+  "start": 32.72,
+  "end": 33.44
+ },
+ {
+  "text": "protegidos",
+  "start": 33.52,
+  "end": 34.08
+ },
+ {
+  "text": "por",
+  "start": 34.16,
+  "end": 34.24
+ },
+ {
+  "text": "Row",
+  "start": 34.32,
+  "end": 34.56
+ },
+ {
+  "text": "Level",
+  "start": 34.64,
+  "end": 34.88
+ },
+ {
+  "text": "Security.",
+  "start": 34.96,
+  "end": 35.76
+ },
+ {
+  "text": "Se",
+  "start": 35.92,
+  "end": 36
+ },
+ {
+  "text": "o",
+  "start": 36.04,
+  "end": 36.08
+ },
+ {
+  "text": "orçamento",
+  "start": 36.16,
+  "end": 36.56
+ },
+ {
+  "text": "estoura,",
+  "start": 36.68,
+  "end": 37.2
+ },
+ {
+  "text": "ela",
+  "start": 37.28,
+  "end": 37.36
+ },
+ {
+  "text": "avisa",
+  "start": 37.48,
+  "end": 37.76
+ },
+ {
+  "text": "na",
+  "start": 37.84,
+  "end": 38
+ },
+ {
+  "text": "hora.",
+  "start": 38.08,
+  "end": 38.56
+ },
+ {
+  "text": "Por",
+  "start": 38.79,
+  "end": 38.87
+ },
+ {
+  "text": "trás",
+  "start": 38.95,
+  "end": 39.27
+ },
+ {
+  "text": "disso:",
+  "start": 39.43,
+  "end": 39.99
+ },
+ {
+  "text": "duzentos",
+  "start": 40.07,
+  "end": 40.55
+ },
+ {
+  "text": "e",
+  "start": 40.63,
+  "end": 40.79
+ },
+ {
+  "text": "treze",
+  "start": 40.87,
+  "end": 41.03
+ },
+ {
+  "text": "testes",
+  "start": 41.19,
+  "end": 41.59
+ },
+ {
+  "text": "escritos",
+  "start": 41.71,
+  "end": 42.15
+ },
+ {
+  "text": "com",
+  "start": 42.23,
+  "end": 42.31
+ },
+ {
+  "text": "TDD,",
+  "start": 42.47,
+  "end": 43.19
+ },
+ {
+  "text": "CI",
+  "start": 43.35,
+  "end": 43.75
+ },
+ {
+  "text": "no",
+  "start": 43.83,
+  "end": 43.91
+ },
+ {
+  "text": "GitHub",
+  "start": 44.15,
+  "end": 44.39
+ },
+ {
+  "text": "Actions",
+  "start": 44.67,
+  "end": 44.95
+ },
+ {
+  "text": "e",
+  "start": 45.03,
+  "end": 45.07
+ },
+ {
+  "text": "deploy",
+  "start": 45.11,
+  "end": 45.59
+ },
+ {
+  "text": "com",
+  "start": 45.67,
+  "end": 45.75
+ },
+ {
+  "text": "Docker.",
+  "start": 45.83,
+  "end": 46.31
+ },
+ {
+  "text": "Finance",
+  "start": 46.63,
+  "end": 47.11
+ },
+ {
+  "text": "App.",
+  "start": 47.19,
+  "end": 47.67
+ },
+ {
+  "text": "O",
+  "start": 47.83,
+  "end": 47.91
+ },
+ {
+  "text": "código",
+  "start": 47.99,
+  "end": 48.39
+ },
+ {
+  "text": "está",
+  "start": 48.51,
+  "end": 48.71
+ },
+ {
+  "text": "no",
+  "start": 48.75,
+  "end": 48.79
+ },
+ {
+  "text": "GitHub.",
+  "start": 48.87,
+  "end": 49.67
+ }
+]

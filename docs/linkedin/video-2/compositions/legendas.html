@@ -1,0 +1,111 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; pointer-events: none; }
+    .lg {
+      position: absolute; left: 0; right: 0; bottom: 70px; text-align: center;
+      font-family: "Inter", sans-serif; font-weight: 800; font-size: 54px; line-height: 64px;
+      letter-spacing: -0.01em; color: #ffffff; opacity: 0; white-space: nowrap;
+    }
+    .lg .w {
+      display: inline-block; background: rgba(20, 20, 20, 0.88); padding: 2px 10px; margin: 0 -2px;
+    }
+    .lg .w:first-child { border-radius: 10px 0 0 10px; padding-left: 20px; }
+    .lg .w:last-child { border-radius: 0 10px 10px 0; padding-right: 20px; }
+    .lg .w:only-child { border-radius: 10px; }
+  </style>
+  <div id="root" data-composition-id="legendas" data-width="1920" data-height="1080" data-layout-allow-caption-zone>
+      <div class="lg" id="lg0"><span class="w" id="lg0w0">Anotar</span> <span class="w" id="lg0w1">um</span> <span class="w" id="lg0w2">gasto</span> <span class="w" id="lg0w3">deveria</span></div>
+      <div class="lg" id="lg1"><span class="w" id="lg1w0">levar</span> <span class="w" id="lg1w1">dois</span> <span class="w" id="lg1w2">segundos.</span></div>
+      <div class="lg" id="lg2"><span class="w" id="lg2w0">É</span> <span class="w" id="lg2w1">isso</span> <span class="w" id="lg2w2">que</span> <span class="w" id="lg2w3">o</span></div>
+      <div class="lg" id="lg3"><span class="w" id="lg3w0">Finance</span> <span class="w" id="lg3w1">App</span> <span class="w" id="lg3w2">faz:</span></div>
+      <div class="lg" id="lg4"><span class="w" id="lg4w0">uma</span> <span class="w" id="lg4w1">assistente</span> <span class="w" id="lg4w2">financeira</span> <span class="w" id="lg4w3">que</span></div>
+      <div class="lg" id="lg5"><span class="w" id="lg5w0">mora</span> <span class="w" id="lg5w1">no</span> <span class="w" id="lg5w2">Telegram.</span></div>
+      <div class="lg" id="lg6"><span class="w" id="lg6w0">Você</span> <span class="w" id="lg6w1">manda</span> <span class="w" id="lg6w2">um</span></div>
+      <div class="lg" id="lg7"><span class="w" id="lg7w0">texto,</span> <span class="w" id="lg7w1">um</span> <span class="w" id="lg7w2">áudio,</span> <span class="w" id="lg7w3">ou</span></div>
+      <div class="lg" id="lg8"><span class="w" id="lg8w0">a</span> <span class="w" id="lg8w1">foto</span> <span class="w" id="lg8w2">do</span> <span class="w" id="lg8w3">cupom.</span></div>
+      <div class="lg" id="lg9"><span class="w" id="lg9w0">Primeiro,</span> <span class="w" id="lg9w1">um</span> <span class="w" id="lg9w2">parser</span> <span class="w" id="lg9w3">com</span></div>
+      <div class="lg" id="lg10"><span class="w" id="lg10w0">expressões</span> <span class="w" id="lg10w1">regulares</span> <span class="w" id="lg10w2">tenta</span> <span class="w" id="lg10w3">entender</span></div>
+      <div class="lg" id="lg11"><span class="w" id="lg11w0">a</span> <span class="w" id="lg11w1">mensagem.</span></div>
+      <div class="lg" id="lg12"><span class="w" id="lg12w0">Só</span> <span class="w" id="lg12w1">quando</span> <span class="w" id="lg12w2">ele</span> <span class="w" id="lg12w3">não</span></div>
+      <div class="lg" id="lg13"><span class="w" id="lg13w0">consegue,</span> <span class="w" id="lg13w1">o</span> <span class="w" id="lg13w2">Claude</span> <span class="w" id="lg13w3">entra,</span></div>
+      <div class="lg" id="lg14"><span class="w" id="lg14w0">com</span> <span class="w" id="lg14w1">tool</span></div>
+      <div class="lg" id="lg15"><span class="w" id="lg15w0">use,</span> <span class="w" id="lg15w1">e</span> <span class="w" id="lg15w2">a</span> <span class="w" id="lg15w3">resposta</span></div>
+      <div class="lg" id="lg16"><span class="w" id="lg16w0">é</span> <span class="w" id="lg16w1">validada</span> <span class="w" id="lg16w2">pelo</span> <span class="w" id="lg16w3">Pydantic.</span></div>
+      <div class="lg" id="lg17"><span class="w" id="lg17w0">O</span> <span class="w" id="lg17w1">áudio</span> <span class="w" id="lg17w2">vira</span></div>
+      <div class="lg" id="lg18"><span class="w" id="lg18w0">texto</span> <span class="w" id="lg18w1">com</span> <span class="w" id="lg18w2">o</span> <span class="w" id="lg18w3">Whisper.</span></div>
+      <div class="lg" id="lg19"><span class="w" id="lg19w0">O</span> <span class="w" id="lg19w1">cupom</span> <span class="w" id="lg19w2">vira</span> <span class="w" id="lg19w3">texto</span></div>
+      <div class="lg" id="lg20"><span class="w" id="lg20w0">com</span> <span class="w" id="lg20w1">OCR.</span></div>
+      <div class="lg" id="lg21"><span class="w" id="lg21w0">Nada</span> <span class="w" id="lg21w1">é</span> <span class="w" id="lg21w2">salvo</span> <span class="w" id="lg21w3">sem</span></div>
+      <div class="lg" id="lg22"><span class="w" id="lg22w0">a</span> <span class="w" id="lg22w1">sua</span> <span class="w" id="lg22w2">confirmação.</span></div>
+      <div class="lg" id="lg23"><span class="w" id="lg23w0">Os</span> <span class="w" id="lg23w1">dados</span> <span class="w" id="lg23w2">ficam</span> <span class="w" id="lg23w3">num</span></div>
+      <div class="lg" id="lg24"><span class="w" id="lg24w0">Postgres,</span> <span class="w" id="lg24w1">protegidos</span> <span class="w" id="lg24w2">por</span> <span class="w" id="lg24w3">Row</span></div>
+      <div class="lg" id="lg25"><span class="w" id="lg25w0">Level</span> <span class="w" id="lg25w1">Security.</span></div>
+      <div class="lg" id="lg26"><span class="w" id="lg26w0">Se</span> <span class="w" id="lg26w1">o</span> <span class="w" id="lg26w2">orçamento</span> <span class="w" id="lg26w3">estoura,</span></div>
+      <div class="lg" id="lg27"><span class="w" id="lg27w0">ela</span> <span class="w" id="lg27w1">avisa</span> <span class="w" id="lg27w2">na</span> <span class="w" id="lg27w3">hora.</span></div>
+      <div class="lg" id="lg28"><span class="w" id="lg28w0">Por</span> <span class="w" id="lg28w1">trás</span></div>
+      <div class="lg" id="lg29"><span class="w" id="lg29w0">disso:</span></div>
+      <div class="lg" id="lg30"><span class="w" id="lg30w0">duzentos</span> <span class="w" id="lg30w1">e</span> <span class="w" id="lg30w2">treze</span></div>
+      <div class="lg" id="lg31"><span class="w" id="lg31w0">testes</span> <span class="w" id="lg31w1">escritos</span> <span class="w" id="lg31w2">com</span></div>
+      <div class="lg" id="lg32"><span class="w" id="lg32w0">TDD,</span> <span class="w" id="lg32w1">CI</span> <span class="w" id="lg32w2">no</span></div>
+      <div class="lg" id="lg33"><span class="w" id="lg33w0">GitHub</span> <span class="w" id="lg33w1">Actions</span> <span class="w" id="lg33w2">e</span> <span class="w" id="lg33w3">deploy</span></div>
+      <div class="lg" id="lg34"><span class="w" id="lg34w0">com</span> <span class="w" id="lg34w1">Docker.</span></div>
+      <div class="lg" id="lg35"><span class="w" id="lg35w0">Finance</span> <span class="w" id="lg35w1">App.</span></div>
+      <div class="lg" id="lg36"><span class="w" id="lg36w0">O</span> <span class="w" id="lg36w1">código</span> <span class="w" id="lg36w2">está</span> <span class="w" id="lg36w3">no</span></div>
+      <div class="lg" id="lg37"><span class="w" id="lg37w0">GitHub.</span></div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      function g(i, ini, fim, starts) {
+        const id = "#lg" + i;
+        tl.set(id, { opacity: 1, visibility: "visible" }, ini);
+        starts.forEach((s, wi) => {
+          tl.set(id + "w" + wi, { color: "#ffffff" }, 0);
+          tl.to(id + "w" + wi, { color: "#b7acff", duration: 0.06, ease: "none" }, s);
+          tl.to(id + "w" + wi, { color: "#ffffff", duration: 0.15, ease: "none" }, (starts[wi + 1] ?? fim - 0.15));
+        });
+        tl.to(id, { opacity: 0, duration: 0.1, ease: "power2.in" }, fim - 0.1);
+        tl.set(id, { opacity: 0, visibility: "hidden" }, fim);
+      }
+      g(0, 0.320, 1.840, [0.400, 0.920, 1.040, 1.600]);
+      g(1, 1.840, 3.760, [1.920, 2.480, 2.720]);
+      g(2, 3.760, 4.400, [3.840, 4.000, 4.280, 4.360]);
+      g(3, 4.400, 5.840, [4.480, 5.000, 5.160]);
+      g(4, 5.840, 7.360, [5.920, 6.160, 6.560, 7.280]);
+      g(5, 7.360, 8.640, [7.440, 7.760, 7.920]);
+      g(6, 8.640, 9.560, [8.720, 9.040, 9.280]);
+      g(7, 9.560, 11.000, [9.640, 10.160, 10.320, 10.960]);
+      g(8, 11.000, 12.240, [11.080, 11.200, 11.520, 11.600]);
+      g(9, 12.240, 13.760, [12.320, 12.960, 13.120, 13.600]);
+      g(10, 13.760, 15.720, [13.840, 14.320, 14.960, 15.280]);
+      g(11, 15.720, 16.800, [15.800, 16.160]);
+      g(12, 16.800, 17.680, [16.880, 17.080, 17.360, 17.520]);
+      g(13, 17.680, 19.680, [17.760, 18.520, 18.640, 19.200]);
+      g(14, 19.680, 20.320, [19.760, 20.000]);
+      g(15, 20.320, 21.760, [20.400, 21.040, 21.120, 21.200]);
+      g(16, 21.760, 23.920, [21.840, 22.000, 22.640, 22.880]);
+      g(17, 23.920, 24.800, [24.000, 24.160, 24.560]);
+      g(18, 24.800, 26.320, [24.880, 25.360, 25.480, 25.600]);
+      g(19, 26.320, 27.680, [26.400, 26.480, 26.960, 27.280]);
+      g(20, 27.680, 28.960, [27.760, 27.960]);
+      g(21, 28.960, 30.120, [29.040, 29.440, 29.640, 30.000]);
+      g(22, 30.120, 31.600, [30.200, 30.400, 30.640]);
+      g(23, 31.600, 32.640, [31.680, 31.840, 32.240, 32.560]);
+      g(24, 32.640, 34.560, [32.720, 33.520, 34.160, 34.320]);
+      g(25, 34.560, 35.840, [34.640, 34.960]);
+      g(26, 35.840, 37.200, [35.920, 36.040, 36.160, 36.680]);
+      g(27, 37.200, 38.710, [37.280, 37.480, 37.840, 38.080]);
+      g(28, 38.710, 39.350, [38.790, 38.950]);
+      g(29, 39.350, 39.990, [39.430]);
+      g(30, 39.990, 41.110, [40.070, 40.630, 40.870]);
+      g(31, 41.110, 42.390, [41.190, 41.710, 42.230]);
+      g(32, 42.390, 44.070, [42.470, 43.350, 43.830]);
+      g(33, 44.070, 45.590, [44.150, 44.670, 45.030, 45.110]);
+      g(34, 45.590, 46.550, [45.670, 45.830]);
+      g(35, 46.550, 47.750, [46.630, 47.190]);
+      g(36, 47.750, 48.790, [47.830, 47.990, 48.510, 48.750]);
+      g(37, 48.790, 50.270, [48.870]);
+      window.__timelines["legendas"] = tl;
+    })();
+  </script>
+</template>

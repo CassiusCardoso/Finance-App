@@ -1,0 +1,36 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #f2f1ec; font-family: "Inter", sans-serif; color: #141414; }
+    #ga-palco { position: absolute; inset: 0; }
+    #ga-frase { position: absolute; left: 140px; top: 300px; width: 760px; font-weight: 900; font-size: 104px; line-height: 112px; letter-spacing: -0.035em; }
+    #ga-frase .p { display: inline-block; margin-right: 0.22em; color: #c9c6bd; }
+    #ga-relogio { position: absolute; left: 1010px; top: 200px; width: 640px; height: 640px; }
+    #ga-num { position: absolute; left: 1010px; top: 200px; width: 640px; height: 640px; text-align: center; font-weight: 900; font-size: 300px; line-height: 640px; letter-spacing: -0.06em; }
+    #ga-num span { color: #7b6cd9; }
+  </style>
+  <div id="root" data-composition-id="gancho" data-width="1920" data-height="1080">
+    <div id="ga-palco">
+      <div id="ga-frase"><span class="p">Anotar</span><span class="p">um</span><span class="p">gasto</span><span class="p">deveria</span><span class="p">levar</span></div>
+      <svg id="ga-relogio" viewBox="0 0 640 640">
+        <circle cx="320" cy="320" r="290" fill="none" stroke="#e2dfd6" stroke-width="30" />
+        <circle id="ga-arco" cx="320" cy="320" r="290" fill="none" stroke="#7b6cd9" stroke-width="30" stroke-linecap="round" transform="rotate(-90 320 320)" stroke-dasharray="1822" stroke-dashoffset="1822" />
+      </svg>
+      <div id="ga-num">2<span>s</span></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // palavras acendem quando a voz diz (tempos do vídeo: 0.4, 0.92, 1.04, 1.6, 1.92)
+      [0.4, 0.92, 1.04, 1.6, 1.92].forEach((t, i) => {
+        tl.to(`#ga-frase .p:nth-child(${i + 1})`, { color: "#141414", duration: 0.1, ease: "none" }, t);
+      });
+      tl.fromTo("#ga-arco", { strokeDashoffset: 1822 }, { strokeDashoffset: 0, duration: 2.32, ease: "none" }, 0.4);
+      tl.fromTo("#ga-num", { scale: 1 }, { scale: 1.1, duration: 0.12, ease: "power2.out" }, 2.72);
+      tl.to("#ga-num", { scale: 1, duration: 0.4, ease: "expo.out" }, 2.84);
+      // saída: chicote para a esquerda
+      tl.to("#ga-palco", { x: -1400, filter: "blur(18px)", duration: 0.3, ease: "power3.in" }, 3.5);
+      window.__timelines["gancho"] = tl;
+    })();
+  </script>
+</template>
