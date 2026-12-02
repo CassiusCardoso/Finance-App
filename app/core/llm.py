@@ -76,7 +76,9 @@ def _tool_input_para_lancamento(tool_input: dict[str, Any], categorias: list[str
     )
 
 
-async def parse_com_llm(texto: str, categorias: list[str], client: Any) -> Lancamento:
+async def parse_com_llm(
+    texto: str, categorias: list[str], client: Any, instrucao: str = ""
+) -> Lancamento:
     """Chama o LLM (client injetado) com tool_choice forçado e retorna um Lancamento.
 
     Levanta ValueError se a categoria devolvida não estiver no enum esperado
@@ -89,7 +91,7 @@ async def parse_com_llm(texto: str, categorias: list[str], client: Any) -> Lanca
         max_tokens=512,
         tools=[schema],
         tool_choice={"type": "tool", "name": TOOL_NAME},
-        messages=[{"role": "user", "content": texto}],
+        messages=[{"role": "user", "content": instrucao + texto}],
     )
 
     tool_block = next(

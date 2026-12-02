@@ -203,6 +203,9 @@ create table telegram_updates (
 mensagem
    │
    ├─ áudio? ──► STT ──► texto
+   ├─ foto?  ──► OCR (Tesseract) ──► parser de cupom (total + categoria),
+   │             no lugar da camada 1; se falhar, camada 2. Sem nenhum valor
+   │             legível, o bot pede outra foto e não chama o LLM.
    │
    ▼
 ┌───────────────────────────────────────────────────┐
@@ -341,6 +344,14 @@ Na prática, quase nunca prova.
 - Foto de cupom fiscal → OCR (Tesseract) ou modelo com visão
 - Recorrências (aluguel, assinaturas) lançadas automaticamente
 - Importação de extrato CSV do banco
+
+---
+
+### Acesso ao dashboard pelo bot
+`/dashboard` manda um link com token assinado (HMAC com `DASHBOARD_TOKEN_SECRET`),
+contendo o `usuario_id` e expirando em 15 minutos. Geração em
+`app/core/token_dashboard.py`, validação em `dashboard/token_acesso.py`.
+Detalhes em [DASHBOARD.md](DASHBOARD.md).
 
 ---
 

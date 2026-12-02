@@ -40,7 +40,7 @@ def extrair_texto_cupom(caminho_imagem: str) -> str:
 
     try:
         imagem = Image.open(caminho_imagem)
-        texto = pytesseract.image_to_string(imagem)
+        texto = pytesseract.image_to_string(imagem, lang="por")
     except pytesseract.TesseractNotFoundError as exc:
         raise OcrIndisponivelError(
             "Tesseract OCR não está instalado no sistema. "

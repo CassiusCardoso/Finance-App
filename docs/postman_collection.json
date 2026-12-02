@@ -1,0 +1,97 @@
+{
+  "info": {
+    "name": "Finance-App",
+    "description": "Troque update_id a cada envio (o bot ignora repetidos). Para a foto, use um file_id real em {{file_id}}.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "webhook_secret",
+      "value": ""
+    },
+    {
+      "key": "chat_id",
+      "value": "0"
+    },
+    {
+      "key": "file_id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{base_url}}/health"
+      }
+    },
+    {
+      "name": "Webhook - texto",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/webhook",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Telegram-Bot-Api-Secret-Token",
+            "value": "{{webhook_secret}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"update_id\": 1,\n  \"message\": {\n    \"message_id\": 1,\n    \"date\": 1767225600,\n    \"chat\": {\n      \"id\": {{chat_id}},\n      \"type\": \"private\"\n    },\n    \"from\": {\n      \"id\": {{chat_id}},\n      \"is_bot\": false,\n      \"first_name\": \"Teste\"\n    },\n    \"text\": \"gastei 50 no mercado\"\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "Webhook - foto de cupom",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/webhook",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Telegram-Bot-Api-Secret-Token",
+            "value": "{{webhook_secret}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"update_id\": 1,\n  \"message\": {\n    \"message_id\": 1,\n    \"date\": 1767225600,\n    \"chat\": {\n      \"id\": {{chat_id}},\n      \"type\": \"private\"\n    },\n    \"from\": {\n      \"id\": {{chat_id}},\n      \"is_bot\": false,\n      \"first_name\": \"Teste\"\n    },\n    \"photo\": [\n      {\n        \"file_id\": \"{{file_id}}\",\n        \"file_unique_id\": \"cupom\",\n        \"width\": 960,\n        \"height\": 1280\n      }\n    ]\n  }\n}"
+        }
+      }
+    },
+    {
+      "name": "Webhook - /dashboard",
+      "request": {
+        "method": "POST",
+        "url": "{{base_url}}/webhook",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Telegram-Bot-Api-Secret-Token",
+            "value": "{{webhook_secret}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"update_id\": 1,\n  \"message\": {\n    \"message_id\": 1,\n    \"date\": 1767225600,\n    \"chat\": {\n      \"id\": {{chat_id}},\n      \"type\": \"private\"\n    },\n    \"from\": {\n      \"id\": {{chat_id}},\n      \"is_bot\": false,\n      \"first_name\": \"Teste\"\n    },\n    \"text\": \"/dashboard\",\n    \"entities\": [\n      {\n        \"type\": \"bot_command\",\n        \"offset\": 0,\n        \"length\": 10\n      }\n    ]\n  }\n}"
+        }
+      }
+    }
+  ]
+}

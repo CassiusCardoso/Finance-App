@@ -20,7 +20,10 @@ a partir deste repositório.
 4. **Preencher as env vars** — todas estão marcadas `sync: false` no blueprint,
    ou seja, o Render não pede valor automaticamente. Vá em
    **Environment → Add Environment Variable** e cole cada uma manualmente.
-5. **Criar o serviço** e aguardar o primeiro build (`pip install uv && uv sync --frozen`).
+5. **Criar o serviço** e aguardar o primeiro build. O blueprint usa
+   `runtime: docker` (o `Dockerfile` instala o Tesseract para ler foto de cupom).
+   Um serviço antigo criado com runtime Python precisa passar para Docker (se o
+   painel não permitir, recrie o serviço pelo blueprint).
 6. **Confirmar o health check** — acesse `https://SEU-APP.onrender.com/health`,
    deve responder 200.
 7. **Registrar o webhook do Telegram** apontando para essa URL — siga

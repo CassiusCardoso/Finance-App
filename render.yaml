@@ -1,11 +1,10 @@
 services:
   - type: web
     name: finance-app
-    runtime: python
+    # docker: o runtime python nativo nao permite instalar o Tesseract (foto de cupom)
+    runtime: docker
     plan: free
     region: oregon
-    buildCommand: pip install uv && uv sync --frozen
-    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
       - key: TELEGRAM_BOT_TOKEN
@@ -27,6 +26,10 @@ services:
       - key: SENTRY_DSN
         sync: false
       - key: JOB_TOKEN
+        sync: false
+      - key: DASHBOARD_URL
+        sync: false
+      - key: DASHBOARD_TOKEN_SECRET
         sync: false
       - key: TZ
         sync: false

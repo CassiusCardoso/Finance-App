@@ -28,7 +28,7 @@ class Settings(BaseSettings):
         "TZ",
         "STT_BACKEND",
         "DASHBOARD_URL",
-        "DASHBOARD_AUTO_LOGIN_TOKEN",
+        "DASHBOARD_TOKEN_SECRET",
         mode="before",
     )
     @classmethod
@@ -58,7 +58,7 @@ class Settings(BaseSettings):
     STT_BACKEND: str = "groq"
 
     DASHBOARD_URL: str = ""
-    DASHBOARD_AUTO_LOGIN_TOKEN: str = ""
+    DASHBOARD_TOKEN_SECRET: str = ""
 
     _allowed_chat_ids_override: list[int] | None = PrivateAttr(default=None)
 
